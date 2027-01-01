@@ -1,7 +1,7 @@
 // Перевірка матеріалу: node tools/check.js
 const fs=require('fs'),vm=require('vm'),path=require('path');const R=path.join(__dirname,'..');
 const ctx={window:{},console,localStorage:{getItem(){return null},setItem(){}},document:{querySelector(){}}};ctx.window=ctx;vm.createContext(ctx);
-let src='';for(const f of ['words','grammar','test','texts','dialogs','glossary'])if(fs.existsSync(`${R}/data/${f}.js`))src+=fs.readFileSync(`${R}/data/${f}.js`,'utf8')+'\n';
+let src='';for(const f of ['words','grammar','test','test2','texts','dialogs','glossary'])if(fs.existsSync(`${R}/data/${f}.js`))src+=fs.readFileSync(`${R}/data/${f}.js`,'utf8')+'\n';
 src+=fs.readFileSync(R+'/js/core.js','utf8')+`\n;globalThis.X={WORDS,GR,GLOSS,lookup,lint,norm,lemmas,LINT,parseLines,IRR,splitQ,GRID,tileParts,better};`;
 vm.runInContext(src,ctx);const X=ctx.X,D=ctx.DATA;let bad=0;const err=(...a)=>{bad++;console.log('!',...a)};
 const ids=new Set();for(const w of X.WORDS){if(ids.has(w.en))err('повтор',w.en);ids.add(w.en);if(!w.exuk||!/\[.+\]/.test(w.ex))err('рядок',w.en);}
