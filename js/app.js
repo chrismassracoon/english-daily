@@ -11,7 +11,9 @@ const ICON = {
   me: sv('<circle cx="12" cy="8" r="4"/><path d="M4.500 20a7.500 7.500 0 0 1 15 0"/>')
 };
 const TABS = [['today', 'Сьогодні'], ['words', 'Слова'], ['train', 'Вправи'], ['talk', 'Розмова'], ['me', 'Прогрес']];
-function nav(on) { $('#nav').innerHTML = P() ? `<a class="brand" href="#/today"><span lang="en">English</span> щодня</a>` + TABS.map(([k, n]) => `<a href="#/${k}" ${k === on ? 'aria-current="page"' : ''}>${ICON[k]}<span>${n}</span></a>`).join('') : ''; document.body.classList.toggle('nonav', !P()); }
+function nav(on) { $('#nav').innerHTML = P() ? `<a class="brand" href="#/today"><span lang="en">English</span> щодня</a>` + TABS.map(([k, n]) => `<a href="#/${k}" ${k === on ? 'aria-current="page"' : ''}>${ICON[k]}<span>${n}</span></a>`).join('') : ''; document.body.classList.toggle('nonav', !P()); document.body.dataset.sec = on || ''; }
+const band = html => `<header class="band"><div class="in">${html}</div></header>`;
+const chg = l => `<div class="chg">${l.filter(Boolean).map(x => `<a href="${x[0]}"><span class="nm" ${x[3] || ''}>${x[1]}</span><span>${x[2] || ''}</span></a>`).join('')}</div>`;
 let toastT; function toast(t) { const x = $('#toast'); x.textContent = t; x.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => x.classList.remove('on'), 4200); }
 
 /* ---------- вікно знизу ---------- */
@@ -62,31 +64,36 @@ function refreshRows() { const r = $('#rows'); if (r) r.querySelectorAll('.wr').
 function welcome() {
   nav(); document.body.classList.remove('focus');
   const ps = Object.values(DB.profiles);
-  app().innerHTML = `<section class="page hello"><p class="brandbig"><span lang="en">English</span> щодня</p><h1>${ps.length ? 'Хто займається?' : 'Почнімо з того, що ти вже знаєш'}</h1>
-    ${ps.length ? `<div class="grid">${ps.map(p => `<button class="card go" data-prof="${p.id}"><b>${esc(p.name)}</b><span>${p.level || 'рівень ще не визначено'}</span></button>`).join('')}</div><h2>Новий профіль</h2>` : '<p class="lead">Короткий тест покаже приблизний рівень, а застосунок складе під нього програму: слова, граматику, слухання й розмови.</p>'}
-    <form id="np"><label class="lab">Як тебе звати?<input class="field" id="nn" maxlength="24" autocomplete="off" required></label><button class="btn main">Далі</button></form>
-    <p class="hint">Усе зберігається лише в цьому браузері. Реєстрація не потрібна.</p><p><button class="link" data-act="import">Відновити прогрес із файлу</button></p></section>`;
-  $('#np').onsubmit = e => { e.preventDefault(); const n = $('#nn').value.trim(); if (!n) return; const p = newProfile(n); DB.profiles[p.id] = p; DB.cur = p.id; Store.save(); location.hash = '#/start'; };
+  app().innerHTML = `<section class="hello">${band(`<p class="brandbig"><span lang="en">English</span> щодня</p><h1>${ps.length ? 'Хто займається?' : 'Почнімо з того, що ти вже знаєш'}</h1>${ps.length ? '' : '<p class="lead">Короткий тест покаже приблизний рівень, а застосунок складе під нього програму: слова, граматику, слухання й розмови.</p>'}`)}<div class="page">
+    ${ps.length ? `<div class="grid">${ps.map(p => `<button class="card go" data-prof="${p.id}"><b>${esc(p.name)}</b><span>${p.level || 'рівень ще не визначено'}</span></button>`).join('')}</div><h2>Новий профіль</h2>` : ''}
+    <form id="np"><label class="lab">Як тебе звати?<input class="field" id="nn" maxlength="24" autocomplete="off" required></label><p class="row"><button class="btn main">Далі</button></p></form>
+    ${Cloud.on() ? Cloud.uid ? '' : '<h2>Уже займаєшся на іншому пристрої?</h2><p class="row" style="margin-top:0"><button class="btn ghost" data-act="cloud-in">Увійти через Google</button></p><p class="note" id="cst" role="status"></p>' : '<p class="hint">Усе зберігається лише в цьому браузері. Реєстрація не потрібна.</p>'}<p><button class="link" data-act="import">Відновити прогрес із файлу</button></p></div></section>`;
+  if (Cloud.on() && !Cloud.uid) Cloud.lib().catch(() => {});
+  $('#np').onsubmit = e => { e.preventDefault(); const n = $('#nn').value.trim(); if (!n) return; const p = newProfile(n); if (Cloud.uid) p.uid = Cloud.uid; DB.profiles[p.id] = p; DB.cur = p.id; Store.save(); location.hash = '#/start'; };
   app().querySelectorAll('[data-prof]').forEach(b => b.onclick = () => { DB.cur = b.dataset.prof; Store.save(); location.hash = '#/today'; route(); });
 }
 function startScreen() {
   const d = P().draft;
-  app().innerHTML = `<section class="page"><h1>Визначмо рівень</h1><p class="lead">Граматика, слова, читання, слухання й письмо. Разом приблизно 20–25 хвилин. Можна перерватися: відповіді зберігаються.</p>
-    <p class="row"><button class="btn main" data-act="test">${d ? 'Продовжити тест' : 'Пройти тест'}</button></p>
-    <h2>Або вибери рівень без тесту</h2><div class="lvpick">${LV.map(l => `<button class="btn ghost" data-lv="${l}"><b>${l}</b><span>${{A1: 'знаю окремі слова', A2: 'прості фрази', B1: 'середній', B2: 'вище середнього', C1: 'майже вільно'}[l]}</span></button>`).join('')}</div><p class="hint">Тест можна пройти будь-коли пізніше, на сторінці «Прогрес».</p></section>`;
+  app().innerHTML = `<section>${band(`<h1>Визначмо рівень</h1><p class="lead">Граматика, слова, читання, слухання й письмо. Разом приблизно 20–25 хвилин. Можна перерватися: відповіді зберігаються.</p>
+    <p class="row"><button class="btn start" data-act="test">${d ? 'Продовжити тест' : 'Пройти тест'}</button></p>`)}<div class="page">
+    <h2>Або вибери рівень без тесту</h2><div class="lvpick">${LV.map(l => `<button class="btn ghost" data-lv="${l}"><b>${l}</b><span>${{A1: 'знаю окремі слова', A2: 'прості фрази', B1: 'середній', B2: 'вище середнього', C1: 'майже вільно'}[l]}</span></button>`).join('')}</div><p class="hint">Тест можна пройти будь-коли пізніше, на сторінці «Прогрес».</p></div></section>`;
   app().querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { const p = P(); p.level = b.dataset.lv; p.skills = null; p.weak = []; Store.save(); location.hash = '#/today'; });
 }
 function week() { const d = P().days, t = dayKey(), wd = (new Date().getDay() + 6) % 7; return ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map((n, i) => { const k = addDays(t, i - wd), x = d[k] || {}; return `<span class="${x.lesson ? 'on' : Object.keys(x).length ? 'half' : ''} ${i === wd ? 'now' : ''}">${n}</span>`; }).join(''); }
 function todayScreen() {
   const p = P(); if (!p.level) return startScreen();
-  const pl = dayPlan(), t = p.days[dayKey()] || {}, b = bonus(), deep = Object.values(p.cards).filter(c => c.deep).length, has = pl.due.length + pl.fresh.length + (pl.g ? 1 : 0);
-  const parts = [pl.due.length && plural(pl.due.length, 'слово повторити', 'слова повторити', 'слів повторити'), pl.fresh.length && plural(pl.fresh.length, 'нове слово', 'нові слова', 'нових слів'), pl.g && 'граматика: ' + pl.g.name.toLowerCase(), (pl.fresh.length || pl.due.length) && 'слухання', (pl.fresh.length || pl.due.length) && 'одне своє речення'].filter(Boolean);
-  app().innerHTML = `<section class="page"><div class="top"><p class="hi">Привіт, ${esc(p.name)}!</p><a class="lvl" href="#/${p.skills ? 'level' : 'start'}" aria-label="Твій рівень">${p.level}</a></div>
-    <div class="hero">${has ? `<h1>${t.lesson ? 'Можна ще трохи' : 'Заняття на сьогодні'}</h1><ul>${parts.map(x => `<li>${x}</li>`).join('')}</ul><button class="btn start" data-act="day">${t.news && !t.lesson ? 'Продовжити' : 'Почати'} <span>≈ ${pl.mins} хв</span></button>` : `<h1>На сьогодні все</h1><p>Повторення повернуться тоді, коли слова почнуть забуватися. Відпочинок теж частина навчання.</p>`}</div>
-    <div class="week" aria-label="Цей тиждень">${week()}</div>
-    ${p.draft ? '<a class="card go" href="#/test"><span class="tag">Незакінчений тест</span><b>Продовжити тест рівня</b></a>' : !p.skills ? '<a class="card go" href="#/start"><span class="tag">20–25 хвилин</span><b>Дізнатися свій рівень</b><span>Програма точніше підлаштується під тебе.</span></a>' : ''}
-    <h2>Якщо є ще кілька хвилин</h2><div class="grid"><a class="card go" href="${b[0]}"><span class="tag">${b[1]}</span><b>${esc(b[2])}</b></a><a class="card go" href="#/game/${GAMES[new Date().getDate() % 4][0]}"><span class="tag">Гра</span><b>${GAMES[new Date().getDate() % 4][1]}</b></a>${deep ? `<button class="card go" data-act="deep"><span class="tag">Поглиблене вивчення</span><b>${plural(deep, 'слово', 'слова', 'слів')}</b></button>` : ''}</div>
-    ${Store.ok ? '' : '<p class="note">Браузер не дозволяє зберігати дані. Перевір, чи не ввімкнено приватний режим.</p>'}</section>`;
+  const pl = dayPlan(), t = p.days[dayKey()] || {}, b = bonus(), deep = Object.values(p.cards).filter(c => c.deep).length, any = pl.fresh.length || pl.due.length, has = any || pl.g || pl.errs;
+  const stops = [pl.due.length && ['Повторення', plural(pl.due.length, 'слово', 'слова', 'слів')], pl.errs && ['Мої помилки', plural(pl.errs, 'завдання', 'завдання', 'завдань')], pl.fresh.length && ['Нові слова', plural(pl.fresh.length, 'слово', 'слова', 'слів')], pl.g && ['Граматика', pl.g.name], any && ['Слухання', 'диктант'], any && ['Своє речення', 'одне']].filter(Boolean);
+  const g = GAMES[new Date().getDate() % 4], eo = Errs.open().length, ed = Errs.due().length;
+  app().innerHTML = `<section>${band(`<div class="top"><p class="hi">Привіт, ${esc(p.name)}!</p><a class="lvl" href="#/${p.skills ? 'level' : 'start'}" aria-label="Твій рівень">${p.level}</a></div>
+    ${has ? `<h1>${t.lesson ? 'Можна ще трохи' : 'Маршрут на сьогодні'}</h1><ol class="route" style="--n:${stops.length}">${stops.map(([a, c], i) => `<li class="${i ? '' : 'now'}"><b>${a}</b><i>${c}</i></li>`).join('')}</ol><button class="btn start" data-act="day">${t.news && !t.lesson ? 'Продовжити' : 'Поїхали'} <span>≈ ${pl.mins} хв</span></button>` : `<h1>На сьогодні все</h1><p class="lead">Повторення повернуться тоді, коли слова почнуть забуватися. Відпочинок теж частина навчання.</p>`}`)}
+    <div class="page"><div class="two"><div><h2>Ще кілька хвилин?</h2>${chg([
+      p.draft ? ['#/test', 'Продовжити тест рівня', 'не закінчено'] : !p.skills && ['#/start', 'Дізнатися свій рівень', '20–25 хв'],
+      ['#/errors', 'Мої помилки', eo ? ed ? `<span class="hot">${ed} на сьогодні</span>` : plural(eo, 'чекає', 'чекають', 'чекають') : 'порожньо'],
+      ['#/repeat', 'Повторюй уголос', '8 речень'], ['#/mytext', 'Свій текст', Texts().length ? plural(Texts().length, 'текст', 'тексти', 'текстів') : 'встав будь-який'],
+      [b[0], esc(b[2]), b[1].toLowerCase()], ['#/game/' + g[0], g[1], 'гра'], deep && ['#/deep', 'Поглиблене вивчення', plural(deep, 'слово', 'слова', 'слів')]])}</div>
+    <div>${p.skills ? `<h2>Твої лінії</h2>${lines(p.skills)}` : ''}<h2 ${p.skills ? 'style="margin-top:30px"' : ''}>Цей тиждень</h2><div class="week" role="img" aria-label="Дні із заняттями цього тижня">${week()}</div></div></div>
+    ${Store.ok ? '' : '<p class="note">Браузер не дозволяє зберігати дані. Перевір, чи не ввімкнено приватний режим.</p>'}</div></section>`;
 }
 let wf = 'all', wq = '';
 function wordsScreen() {
@@ -94,8 +101,8 @@ function wordsScreen() {
   const F = {all: ['Вчу', x => !x.known], deep: ['Поглиблено', x => x.deep], hard: ['Забуваються', x => x.bad >= 2 && x.s < 4], known: ['Знаю', x => x.known || x.s >= 5]};
   const list = () => { const q = wq.trim().toLowerCase(); const ids = q ? allWords().filter(w => w.en.toLowerCase().includes(q) || w.uk.toLowerCase().includes(q)).map(w => w.id).slice(0, 60) : Object.entries(c).filter(([id, x]) => wordOf(id) && F[wf][1](x)).sort((a, b) => a[1].due < b[1].due ? -1 : 1).map(x => x[0]).slice(0, 300);
     $('#list').innerHTML = ids.length ? wordRows(ids) : `<p class="empty">${q ? 'Нічого не знайдено. Можна додати своє слово.' : {all: 'Тут з’являться слова з першого заняття.', deep: 'Затисни будь-яке слово в тексті й вибери «У поглиблене вивчення».', hard: 'Поки що жодне слово не тікає.', known: 'Слова потраплять сюди, коли добре запам’ятаються.'}[wf]}</p>`; };
-  app().innerHTML = `<section class="page"><div class="top"><h1>Мої слова</h1><button class="btn small" data-act="add-word">Додати своє</button></div><input class="field" id="wq" type="search" placeholder="Пошук українською чи англійською" aria-label="Пошук слів" value="${esc(wq)}">
-    <div class="tabs" role="tablist">${Object.entries(F).map(([k, f]) => `<button role="tab" aria-selected="${k === wf}" data-f="${k}">${f[0]} <i>${n(f[1])}</i></button>`).join('')}</div><div id="list"></div></section>`;
+  app().innerHTML = `<section>${band(`<div class="top"><h1>Мої слова</h1><button class="btn small" data-act="add-word">Додати своє</button></div>`)}<div class="page"><input class="field" id="wq" type="search" placeholder="Пошук українською чи англійською" aria-label="Пошук слів" value="${esc(wq)}">
+    <div class="tabs" role="tablist">${Object.entries(F).map(([k, f]) => `<button role="tab" aria-selected="${k === wf}" data-f="${k}">${f[0]} <i>${n(f[1])}</i></button>`).join('')}</div><div id="list"></div></div></section>`;
   list(); $('#wq').oninput = e => { wq = e.target.value; list(); };
   app().querySelectorAll('[data-f]').forEach(b => b.onclick = () => { wf = b.dataset.f; wq = ''; wordsScreen(); });
 }
@@ -108,16 +115,18 @@ function addWordSheet() {
 function trainScreen() {
   const p = P(), li = LV.indexOf((p.level || 'A2').slice(0, 2)), d = x => p.done[x] ? ' · пройдено' : '', sorted = a => a.slice().sort((x, y) => Math.abs(LV.indexOf(x.l) - li) - Math.abs(LV.indexOf(y.l) - li));
   const gr = l => GR.filter(g => g.l === l).map(g => { const s = p.gram[g.id]; return `<li><a href="#/gram/${g.id}">${g.name}</a><span class="en muted" lang="en">${g.en}</span>${s ? `<b class="${s.score >= 75 ? 'good' : 'weak'}">${s.score}%</b>` : p.weak.includes(g.id) ? '<b class="weak">підтягнути</b>' : ''}</li>`; }).join('');
-  app().innerHTML = `<section class="page"><h1>Вправи</h1><h2>Ігри</h2><div class="grid four">${GAMES.map(g => `<a class="card go" href="#/game/${g[0]}"><b>${g[1]}</b><span>${g[2]}</span></a>`).join('')}</div>
-    <h2>Читання</h2><div class="grid">${sorted(DATA.reading).map(r => `<a class="card go" href="#/read/${r.id}"><span class="tag">${r.l}${d(r.id)}</span><b class="en" lang="en">${esc(r.title)}</b></a>`).join('')}</div>
-    <h2>Слухання</h2><div class="grid">${sorted(DATA.listening).map(r => `<a class="card go" href="#/listen/${r.id}"><span class="tag">${r.l}${d(r.id)}</span><b class="en" lang="en">${esc(r.title)}</b></a>`).join('')}</div>
-    <h2>Письмо</h2><div class="grid">${sorted(parseLines(DATA.writing).map((x, i) => ({l: x[0], t: x[1], i}))).map(x => `<a class="card go" href="#/write/${x.i}"><span class="tag">${x.l}</span><span>${esc(x.t)}</span></a>`).join('')}</div>
-    <h2>Граматика</h2>${LV.map(l => `<details class="script" ${l === LV[li] ? 'open' : ''}><summary>${l}</summary><ul class="plain gl">${gr(l)}</ul></details>`).join('')}</section>`;
+  const done = r => r.l + d(r.id), eo = Errs.due().length;
+  app().innerHTML = `<section>${band('<h1>Вправи</h1>')}<div class="page"><div class="two"><div><h2>Для тебе</h2>${chg([['#/errors', 'Мої помилки', eo ? `<span class="hot">${eo} на сьогодні</span>` : ''], ['#/repeat', 'Повторюй уголос', 'вимова'], ['#/mytext', 'Свій текст', 'слова й вправи з нього']])}</div>
+    <div><h2>Ігри</h2>${chg(GAMES.map(g => ['#/game/' + g[0], g[1], g[2]]))}</div>
+    <div><h2>Читання</h2>${chg(sorted(DATA.reading).map(r => ['#/read/' + r.id, esc(r.title), done(r), 'lang="en"']))}</div>
+    <div><h2>Слухання</h2>${chg(sorted(DATA.listening).map(r => ['#/listen/' + r.id, esc(r.title), done(r), 'lang="en"']))}</div></div>
+    <h2>Письмо</h2>${chg(sorted(parseLines(DATA.writing).map((x, i) => ({l: x[0], t: x[1], i}))).map(x => ['#/write/' + x.i, esc(x.t), x.l]))}
+    <h2>Граматика</h2>${LV.map(l => `<details class="script" ${l === LV[li] ? 'open' : ''}><summary>${l}</summary><ul class="plain gl">${gr(l)}</ul></details>`).join('')}</div></section>`;
 }
 function meScreen() {
   const p = P(), c = Object.values(p.cards), days = Object.values(p.days), sum = k => days.reduce((a, d) => a + (d[k] || 0), 0);
-  const by = l => { const w = WORDS.filter(x => x.l === l), k = w.filter(x => p.cards[x.id]).length, s = w.filter(x => (p.cards[x.id]?.s || 0) >= 4 || p.cards[x.id]?.known).length; return `<dt>${l}</dt><dd><i class="sk two"><i style="width:${k * 100 / w.length}%"></i><i class="in" style="width:${s * 100 / w.length}%"></i></i><b>${k} з ${w.length}</b></dd>`; };
-  app().innerHTML = `<section class="page"><div class="top"><h1>Прогрес</h1><button class="btn small" data-act="who">${esc(p.name)}</button></div>
+  const by = l => { const w = WORDS.filter(x => x.l === l), k = w.filter(x => p.cards[x.id]).length, s = w.filter(x => (p.cards[x.id]?.s || 0) >= 4 || p.cards[x.id]?.known).length; return `<dt>${l}</dt><dd><i class="sk two"><i style="width:${k * 100 / w.length}%"></i><i class="full" style="width:${s * 100 / w.length}%"></i></i><b>${k} з ${w.length}</b></dd>`; };
+  app().innerHTML = `<section>${band(`<div class="top"><h1>Прогрес</h1><button class="btn small" data-act="who">${esc(p.name)}</button></div>`)}<div class="page">
     ${p.level ? (p.skills ? ruler(p.skills, p.theta) : ruler(null, LV.indexOf(p.level.slice(0, 2)) + 1.3)) : ''}
     <p class="row">${p.skills ? '<a class="btn ghost" href="#/level">Докладний результат</a>' : ''}<button class="btn ghost" data-act="test">${p.draft ? 'Продовжити тест' : p.skills ? 'Пройти тест ще раз' : 'Пройти тест рівня'}</button></p>
     ${p.tests.length > 1 ? `<p class="hint">Попередні тести: ${p.tests.slice(0, -1).slice(-5).map(t => t.day.split('-').reverse().join('.') + ' — ' + t.level).join(', ')}</p>` : ''}
@@ -125,26 +134,26 @@ function meScreen() {
     <dl class="nums"><div><dt>занять</dt><dd>${sum('lesson')}</dd></div><div><dt>слів у роботі</dt><dd>${c.filter(x => !x.known).length}</dd></div><div><dt>міцно запам’яталися</dt><dd>${c.filter(x => x.s >= 5 && !x.known).length}</dd></div><div><dt>реплік у розмовах</dt><dd>${sum('said')}</dd></div></dl>
     <h2>Слова за рівнями</h2><dl class="skills">${LV.map(by).join('')}</dl><p class="hint">Світла смужка — слова, які вже траплялися. Темна — ті, що запам’яталися.</p>
     <h2>Далі в програмі</h2><ol class="plain num">${grammarQueue().filter(g => !(p.gram[g.id]?.s >= 2)).slice(0, 6).map(g => `<li><a href="#/gram/${g.id}">${g.name}</a> <span class="muted">${g.l}</span></li>`).join('')}</ol>
-    <h2>Зберегти прогрес</h2><p>Прогрес живе в цьому браузері. Збережи його у файл, щоб перенести на телефон або не втратити.</p><p class="row"><button class="btn ghost" data-act="export">Зберегти у файл</button><button class="btn ghost" data-act="import">Відновити з файлу</button></p>
-    <p class="row"><a class="btn ghost" href="#/settings">Налаштування</a></p></section>`;
+    ${Cloud.box()}<h2>Прогрес у файлі</h2><p>${P().uid && Cloud.uid ? 'Запасна копія, якщо хочеш мати її в себе.' : 'Прогрес живе в цьому браузері. Збережи його у файл, щоб перенести на телефон або не втратити.'}</p><p class="row"><button class="btn ghost" data-act="export">Зберегти у файл</button><button class="btn ghost" data-act="import">Відновити з файлу</button></p>
+    <p class="row"><a class="btn ghost" href="#/settings">Налаштування</a></p></div></section>`;
 }
 function settingsScreen() {
   const s = P().set;
-  app().innerHTML = `<section class="page"><h1>Налаштування</h1>
+  app().innerHTML = `<section>${band("<h1>Налаштування</h1>")}<div class="page">
     <label class="lab">Нових слів на день<select class="field" id="s1">${[2, 3, 5, 7, 10].map(n => `<option ${n === s.news ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label class="lab">Голос<select class="field" id="s2"><option value="">Найкращий із наявних</option>${Voice.list.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
+    <label class="lab">Запасний голос (для твоїх власних слів і живого ШІ)<select class="field" id="s2"><option value="">Найкращий із наявних</option>${Voice.list.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === s.voice ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
     <label class="lab">Швидкість мовлення<input type="range" id="s3" min="0.6" max="1.2" step="0.05" value="${s.rate}"></label><p><button class="btn small" id="s4">Перевірити голос</button></p>
-    ${Voice.on && Voice.list.length ? '' : '<p class="note">Англійського голосу в цьому браузері не знайдено. Найкраще працюють Chrome і Edge.</p>'}
+    ${Voice.list.length ? '' : '<p class="note">Запасного англійського голосу в цьому браузері не знайдено: власні слова й живий ШІ будуть без звуку. Решта озвучена записами.</p>'}
     <h2>Живий ШІ для розмов</h2><p>${AI.key() ? 'Ключ збережено в цьому браузері.' : 'Не підключено.'} <a href="#/ai">${AI.key() ? 'Змінити або прибрати' : 'Підключити'}</a></p>
-    <h2>Профіль</h2><label class="lab">Ім’я<input class="field" id="s5" maxlength="24" value="${esc(P().name)}"></label><p class="row"><button class="btn ghost" data-act="who">Змінити профіль</button><button class="btn ghost" data-act="del-prof">Видалити цей профіль</button></p></section>`;
+    <h2>Профіль</h2><label class="lab">Ім’я<input class="field" id="s5" maxlength="24" value="${esc(P().name)}"></label><p class="row"><button class="btn ghost" data-act="who">Змінити профіль</button><button class="btn ghost" data-act="del-prof">Видалити цей профіль</button></p></div></section>`;
   $('#s1').onchange = e => { s.news = +e.target.value; Store.save(); }; $('#s2').onchange = e => { s.voice = e.target.value; Store.save(); }; $('#s3').onchange = e => { s.rate = +e.target.value; Store.save(); };
   $('#s4').onclick = () => Voice.say('Hello! This is how I sound. Shall we start?'); $('#s5').onchange = e => { const v = e.target.value.trim(); if (v) { P().name = v; Store.save(); } };
 }
 function aiScreen() {
-  app().innerHTML = `<section class="page"><h1>Живий ШІ для розмов</h1><p class="lead">З ним бот розуміє будь-які відповіді, а після розмови пояснює твої помилки. Потрібен безкоштовний ключ Google.</p>
+  app().innerHTML = `<section>${band(`<h1>Живий ШІ для розмов</h1><p class="lead">З ним бот розуміє будь-які відповіді, а після розмови пояснює твої помилки. Потрібен безкоштовний ключ Google.</p>`)}<div class="page">
     <ol class="plain num big"><li>Відкрий <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> й увійди у свій акаунт Google.</li><li>Натисни <b lang="en">Create API key</b> і скопіюй ключ.</li><li>Встав його сюди. За хвилину він запрацює.</li></ol>
     <form id="kf"><label class="lab">Ключ<input class="field" id="kk" type="password" autocomplete="off" spellcheck="false" placeholder="${AI.key() ? 'ключ збережено' : ''}"></label><p class="row"><button class="btn main">Зберегти й перевірити</button>${AI.key() ? '<button type="button" class="btn ghost" id="kd">Прибрати ключ</button>' : ''}</p></form><p class="note" id="km" role="status"></p>
-    <h2>Що варто знати</h2><ul class="plain"><li>Ключ лишається в цьому браузері й передається тільки в Google. У файл із прогресом він не потрапляє.</li><li>На безкоштовному тарифі Google може використовувати тексти розмов, щоб покращувати свої продукти. Не пиши туди особистого.</li><li>Є денний ліміт повідомлень. Якщо він скінчиться, працюватиме простий бот. Не вмикай у Google оплату, і платити не доведеться.</li><li>Не давай свій ключ іншим: нехай кожен зробить собі власний.</li></ul></section>`;
+    <h2>Що варто знати</h2><ul class="plain"><li>Ключ лишається в цьому браузері й передається тільки в Google. У файл із прогресом він не потрапляє.</li><li>На безкоштовному тарифі Google може використовувати тексти розмов, щоб покращувати свої продукти. Не пиши туди особистого.</li><li>Є денний ліміт повідомлень. Якщо він скінчиться, працюватиме простий бот. Не вмикай у Google оплату, і платити не доведеться.</li><li>Не давай свій ключ іншим: нехай кожен зробить собі власний.</li></ul></div></section>`;
   $('#kf').onsubmit = async e => { e.preventDefault(); const v = $('#kk').value.trim(), old = AI.key(); if (!v) return; AI.setKey(v); $('#km').textContent = 'Перевіряю…';
     try { await AI.ask('Reply with one word.', [{me: 1, t: 'Say hello.'}]); if (!$('#km')) return; $('#km').textContent = 'Працює! Можна починати розмову.'; $('#kk').value = ''; }
     catch (x) { if (!/^(429|net|5\d\d|empty|404)$/.test(x.message)) AI.setKey(old); if ($('#km')) $('#km').textContent = AI.why(x); } };
@@ -155,7 +164,7 @@ function aiScreen() {
 function micOnce(fn) {
   let ok; try { ok = localStorage.getItem('english-app-mic'); } catch (_) {}
   if (ok) return fn();
-  sheet('<h2>Мікрофон</h2><p>Розпізнає мовлення сам браузер. Chrome і Edge для цього надсилають запис голосу на свої сервери. Застосунок нічого не записує.</p><p class="row"><button class="btn main" id="mo">Зрозуміло, увімкнути</button><button class="btn ghost" data-act="close-sheet">Не зараз</button></p>');
+  sheet('<h2>Мікрофон</h2><p>Розпізнає мовлення сам браузер. Chrome і Edge для цього надсилають запис голосу на свої сервери. Сам застосунок твого голосу нікуди не передає.</p><p class="row"><button class="btn main" id="mo">Зрозуміло, увімкнути</button><button class="btn ghost" data-act="close-sheet">Не зараз</button></p>');
   $('#mo').onclick = () => { try { localStorage.setItem('english-app-mic', '1'); } catch (_) {} closeSheet(); fn(); };
 }
 const micErr = e => e === 'not-allowed' || e === 'service-not-allowed' ? 'Браузер не дозволив мікрофон. Увімкни його в налаштуваннях сайту.' : e === 'no-speech' ? 'Нічого не почулося. Спробуй ще раз.' : e === 'network' ? 'Розпізнавання зараз недоступне. Напиши відповідь.' : 'Мікрофон не спрацював. Напиши відповідь.';
@@ -165,15 +174,19 @@ function exportFile() {
   const a = document.createElement('a'), blob = new Blob([JSON.stringify({app: 'english-daily', v: 1, saved: dayKey(), profile: P()})], {type: 'application/json'});
   a.href = URL.createObjectURL(blob); a.download = `english-${P().name.replace(/[^\p{L}\p{N}]+/gu, '-')}-${dayKey()}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Файл збережено в завантаження.');
 }
-function importText(txt) {
-  let p; try { const d = JSON.parse(txt); if (d.app !== 'english-daily') throw 0; p = d.profile; if (!p || typeof p.name !== 'string' || typeof p.cards !== 'object') throw 0; } catch (_) { toast('Це не файл із прогресом цього застосунку.'); return; }
+function cleanProfile(p) { // файл або хмара: лишаємо тільки те, що розуміємо
   const base = newProfile(p.name.slice(0, 24)), q = {...base, ...p, set: {...base.set, ...p.set}}; if (!/^p[a-z0-9]+$/.test(q.id)) q.id = base.id;
   if (q.level != null && !/^(A1|A2|B1|B2|C1)\+?$/.test(q.level)) q.level = null;
   for (const k of ['weak', 'tests']) if (!Array.isArray(q[k])) q[k] = []; q.weak = q.weak.filter(x => GRID[x]);
   for (const k in q.gram) if (!GRID[k]) delete q.gram[k]; else q.gram[k].score = +q.gram[k].score || 0;
   for (const k in q.cards) { const c = q.cards[k]; if (!c || !/^\d{4}-\d\d-\d\d$/.test(c.due)) delete q.cards[k]; else for (const n of ['s', 'ok', 'bad', 'run']) c[n] = +c[n] || 0; }
   for (const t of q.tests) { t.level = String(t.level).slice(0, 3); t.day = String(t.day).slice(0, 10); }
-  const put = () => { DB.profiles[q.id] = q; DB.cur = q.id; Store.save(); toast('Прогрес відновлено.'); location.hash = '#/today'; route(); };
+  return q;
+}
+function importText(txt) {
+  let p; try { const d = JSON.parse(txt); if (d.app !== 'english-daily') throw 0; p = d.profile; if (!p || typeof p.name !== 'string' || typeof p.cards !== 'object') throw 0; } catch (_) { toast('Це не файл із прогресом цього застосунку.'); return; }
+  const q = cleanProfile(p); delete q.uid; delete q.base; q.at = Date.now();
+  const put = () => { if (old?.uid) { q.uid = old.uid; q.base = old.base; } DB.profiles[q.id] = q; DB.cur = q.id; if (DB.gone) delete DB.gone[q.id]; Store.save(); toast('Прогрес відновлено.'); location.hash = '#/today'; route(); };
   const old = DB.profiles[q.id];
   old ? confirmBox(`Профіль «${esc(old.name)}» уже є. Замінити його прогрес тим, що у файлі (збережено ${esc(String(JSON.parse(txt).saved || '').slice(0, 10))})?`, 'Замінити', put) : put();
 }
@@ -183,11 +196,12 @@ function importFile() { const i = document.createElement('input'); i.type = 'fil
 const ACT = {
   quit() { if (!S) return; confirmBox('Вийти із заняття? Усе, на що ти вже відповів(-ла), збережено.', 'Вийти', () => { S = null; Voice.stop(); location.hash = '#/today'; route(); }); },
   'quit-test'() { Voice.stop(); document.body.classList.remove('focus'); location.hash = '#/today'; },
+  'cloud-in'() { Cloud.login(); }, 'cloud-out'() { Cloud.logout(); }, 'cloud-link'() { Cloud.link(); },
   'close-sheet': closeSheet, day() { location.hash = '#/lesson'; },
   test() { if (P().skills && !P().draft) confirmBox('Тест займе приблизно 20–25 хвилин. Попередній результат збережеться в історії.', 'Почати', () => location.hash = '#/test'); else location.hash = '#/test'; },
   deep() { location.hash = '#/deep'; }, 'add-word': addWordSheet, export: exportFile, import: importFile,
   who() { DB.cur = null; Store.save(); history.replaceState(null, '', '#/'); welcome(); },
-  'del-prof'() { confirmBox(`Видалити профіль «${esc(P().name)}» разом з усім прогресом? Повернути його можна буде лише з файлу.`, 'Видалити', () => { delete DB.profiles[DB.cur]; DB.cur = null; Store.save(); history.replaceState(null, '', '#/'); welcome(); }); }
+  'del-prof'() { confirmBox(`Видалити профіль «${esc(P().name)}» разом з усім прогресом${P().uid && P().uid === Cloud.uid ? ', і тут, і в хмарі' : ''}? Повернути його можна буде лише з файлу.`, 'Видалити', () => { Cloud.drop(P()); delete DB.profiles[DB.cur]; DB.cur = null; Store.save(); history.replaceState(null, '', '#/'); welcome(); }); }
 };
 let hold, held = false, hx = 0, hy = 0;
 function sentenceOf(w) { const t = w.closest('.en')?.textContent || ''; if (t.includes('___')) return ''; const s = (t.match(/[^.!?]+[.!?]*/g) || []).find(x => x.includes(w.textContent)) || ''; return s.trim().split(/\s+/).length >= 3 && s.length < 160 ? s.trim() : ''; }
@@ -218,9 +232,9 @@ document.addEventListener('keydown', e => {
 /* ---------- маршрути ---------- */
 function route() {
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
-  closeSheet(); Voice.stop(); S = null; C = null; if (G) { clearInterval(G.tm); G = null; }
+  closeSheet(); Voice.stop(); S = null; C = null; recDrop(); if (G) { clearInterval(G.tm); G = null; }
   if (!P()) return welcome();
-  document.body.classList.remove('focus'); nav({start: 'today', level: 'me', settings: 'me', ai: 'talk'}[a] || a || 'today'); window.scrollTo(0, 0);
+  document.body.classList.remove('focus'); nav({start: 'today', level: 'me', settings: 'me', ai: 'talk', lesson: 'today', errors: 'train', repeat: 'train', mytext: 'train', gram: 'train', read: 'train', listen: 'train', write: 'train', game: 'train', deep: 'words', done: 'today'}[a] || a || 'today'); window.scrollTo(0, 0);
   const back = h => s => { endScreen(s, 'Готово'); };
   const R = {
     today: todayScreen, start: startScreen, words: wordsScreen, train: trainScreen, me: meScreen, settings: settingsScreen, ai: aiScreen, level: levelScreen, test: startTest,
@@ -230,12 +244,13 @@ function route() {
     read() { const r = DATA.reading.find(x => x.id === b); if (!r) return location.replace('#/train'); runSession({tasks: [{k: 'text', r}, {k: 'write', task: r.write, l: r.l}], end: back()}); },
     listen() { const r = DATA.listening.find(x => x.id === b); if (!r) return location.replace('#/train'); runSession({tasks: [{k: 'text', r, audio: 1}], end: back()}); },
     write() { const x = parseLines(DATA.writing)[+b]; if (!x) return location.replace('#/train'); runSession({tasks: [{k: 'write', l: x[0], task: x[1], sample: x[2]}], end: back()}); },
+    errors: errsScreen, repeat: startRepeat, mytext() { mytextScreen(b); },
     talk() { b ? startTalk(b) : talkList(); }, game() { startGame(b); }, done: todayScreen
   };
   (R[a] || todayScreen)();
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('storage', e => { if (e.key === KEY && !S && !C && !G) { Store.load(); if (!document.body.classList.contains('focus')) route(); } });
-Store.load(); Store.backup(); Voice.init(); route();
+Store.load(); Store.backup(); Voice.init(); route(); Cloud.start();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 navigator.storage?.persist?.().catch?.(() => {});

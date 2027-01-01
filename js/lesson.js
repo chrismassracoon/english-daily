@@ -22,14 +22,16 @@ let S = null;
 function runSession(o) { // o: title, tasks, end(S), back
   S = {good: 0, bad: 0, i: 0, rated: {}, missed: [], seen: [], ...o};
   Voice.stop(); showTask();
+  setTimeout(() => Voice.preload(o.tasks.flatMap(t => { const w = t.id && wordOf(t.id); return w ? [w.en, w.ex ? stripB(w.ex) : w.en] : t.r?.say ? [t.r.say] : t.k === 'text' ? [rawSents(t.r.text)] : t.k === 'echo' ? [t.s] : []; })), 300); // щоб звук починався без затримки
 }
 function showTask() {
   const t = S.tasks[S.i];
   if (!t) { const s = S; S = null; Voice.stop(); s.end(s); return; }
   document.body.classList.add('focus');
+  const N = S.tasks.length, st = S.tasks.map((x, i) => x.again ? 'Ще раз' : x.st || '').map((x, i, a) => x && x !== a[i - 1] ? i : -1).filter(i => i > 0), sn = t.again ? 'Ще раз' : t.st;
   app().innerHTML = `<section class="run"><header class="runbar"><button class="icon" data-act="quit" aria-label="Вийти">${ICON.close}</button>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${S.tasks.length}" aria-valuenow="${S.i}"><i style="width:${S.i * 100 / S.tasks.length}%"></i></div><span class="count">${S.i + 1}/${S.tasks.length}</span></header>
-    <div class="task" id="task"></div><footer class="foot" id="foot"></footer></section>`;
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${S.tasks.length}" aria-valuenow="${S.i}">${st.map(i => `<u class="${i <= S.i ? 'past' : ''}" style="left:${i * 100 / N}%"></u>`).join('')}<i style="width:${S.i * 100 / S.tasks.length}%"></i></div><span class="count">${S.i + 1}/${S.tasks.length}</span></header>
+    ${sn ? `<p class="stopname">${sn}</p>` : ''}<div class="task" id="task"></div><footer class="foot" id="foot"></footer></section>`;
   window.scrollTo(0, 0);
   TASK[t.k]($('#task'), $('#foot'), t);
 }
@@ -70,6 +72,7 @@ function choose(box, o, right, done) {
 }
 const askTitle = (t, kind) => `<h2 class="ask">${t}</h2>`;
 
+const sayFull = (q, a) => q.replace(/\s*\([^)]*\)/g, '').replace('___', a === '—' ? '' : a).replace(/ +/g, ' ').replace(/ '/g, "'").trim();
 const TASK = {
   /* нове слово */
   intro(box, foot, t) {
@@ -154,16 +157,16 @@ const TASK = {
   gram(box, foot, t) {
     const q = t.q, name = GRID[t.g].name;
     if (q.k === 'o') { t.s = q.s; t.uk = q.uk; t.why = q.why; return TASK.build(box, foot, t); }
-    const full = a => q.s.replace(/\s*\([^)]*\)/g, '').replace('___', a === '—' ? '' : a).replace(/ +/g, ' ').replace(/ '/g, "'").trim();
+    const full = a => sayFull(q.s, a);
     const show = q.s.replace(/\(([^)]*)\)/g, '');
     const cue = (q.s.match(/\(([^)]*)\)/) || [])[1];
     box.innerHTML = `<p class="tag">${name}</p>` + askTitle(q.k === 'c' ? 'Вибери правильний варіант' : 'Впиши пропущене') + `<p class="sent">${gapHtml(show)}</p>` + (cue ? `<p class="cue">підказка: <b>${esc(cue)}</b></p>` : '');
     if (q.k === 'c') {
       const o = shuffle(q.o); box.insertAdjacentHTML('beforeend', optList(o, x => x === '—' ? 'без артикля' : en(x)));
-      choose(box, o, q.a, ok => grade(t, {good: ok, right: full(q.a), why: q.why}));
+      choose(box, o, q.a, (ok, v) => { t.said = v; grade(t, {good: ok, right: full(q.a), why: q.why}); });
     } else {
       box.insertAdjacentHTML('beforeend', '<input class="field" id="in" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Відповідь англійською">');
-      typed(box, foot, v => q.a.some(a => same(v, a) || norm(full(v)) === norm(full(a))) ? {good: true, right: full(v.trim()[0] === "'" ? v.trim() : q.a.find(a => same(v, a)) || q.a[0]), why: q.why} : {good: false, right: full(q.a[0]), why: q.why}, t);
+      typed(box, foot, v => (t.said = v === '~' ? '' : v, q.a.some(a => same(v, a) || norm(full(v)) === norm(full(a))) ? {good: true, right: full(v.trim()[0] === "'" ? v.trim() : q.a.find(a => same(v, a)) || q.a[0]), why: q.why} : {good: false, right: full(q.a[0]), why: q.why}), t);
     }
   },
   rule(box, foot, t) {
@@ -182,19 +185,19 @@ const TASK = {
       if (v.split(/\s+/).length < 4) { m.textContent = 'Додай ще кілька слів, щоб вийшло повне речення.'; return; }
       if (!usesWord(v, w)) { m.innerHTML = `Не бачу тут слова <b lang="en">${esc(w.en)}</b>. Воно може стояти в іншій формі.`; return; }
       btn.disabled = true; $('#in').readOnly = true;
-      let html = '', bad = lint(v), good = !bad.length;
+      let html = '', ai = null, bad = lint(v), good = !bad.length;
       if (AI.key()) {
         btn.textContent = 'Перевіряю…';
         try {
           const r = await AI.ask('You check one English sentence written by a Ukrainian learner. Reply ONLY with JSON {"ok":boolean,"better":string,"why":string}. "better" is the minimally corrected natural sentence, "why" is one short explanation in Ukrainian. If the sentence is correct, ok=true, better = same sentence, why = short praise or a small nuance in Ukrainian.', [{me: 1, t: `Word to use: ${w.en}\nSentence: ${v}`}], true);
           if (!S || S.tasks[S.i] !== t) return;
-          good = !!r.ok; html = (good ? '' : `<p>Краще так: ${en(r.better)}</p>`) + `<p class="why">${esc(r.why)}</p>`;
+          ai = r; good = !!r.ok; html = (good ? '' : `<p>Краще так: ${en(r.better)}</p>`) + `<p class="why">${esc(r.why)}</p>`;
         } catch (e) { html = `<p class="why">${AI.why(e)} Перевірено простішим способом.</p>`; }
       }
       if (!S || S.tasks[S.i] !== t) return;
       if (!html || html.includes('простішим')) html += bad.length ? (better(v) ? `<p>Краще так: ${en(better(v))}</p>` : '') + bad.map(b => `<p>«<span lang="en">${esc(b.bit)}</span>»: ${esc(b.msg)}</p>`).join('') : `<p class="why">Типових помилок не видно. Порівняй зі зразком.</p>`;
       if (w.ex) html += `<p>Зразок: ${en(stripB(w.ex))}</p>`;
-      logDay('wrote');
+      logDay('wrote'); if (!good) { if (ai) Errs.ai([{was: v, better: ai.better, why: ai.why}]); else Errs.text(v); }
       grade(t, {good: true, msg: good ? 'Добре' : 'Є що поправити', extra: html, say: 0});
     });
     $('#in').focus({preventScroll: true});
@@ -203,8 +206,8 @@ const TASK = {
   text(box, foot, t) {
     const r = t.r, aud = !!t.audio; let i = 0;
     box.innerHTML = `<p class="tag">${aud ? 'Слухання' : 'Читання'}${r.l ? ' · ' + r.l : ''}</p>${r.title ? `<h2 class="en rulename" lang="en">${esc(r.title)}</h2>` : ''}` +
-      (aud ? `<div class="row mid"><button class="btn round" id="pl">${ICON.sound} Слухати</button><button class="btn round" id="sl">Повільно</button></div><details class="script"><summary>Показати текст</summary>${r.say.map(s => `<p class="${s[0]}">${en(s.slice(3))}</p>`).join('')}</details>` : `<article class="read">${en(r.text)}</article><p class="hint">Затисни або натисни слово, щоб побачити переклад.</p>`) + '<div id="qs"></div>';
-    if (aud) { $('#pl').onclick = () => Voice.say(r.say); $('#sl').onclick = () => Voice.say(r.say, {slow: 1}); Voice.say(r.say); }
+      (aud ? `<div class="row mid"><button class="btn round" id="pl">${ICON.sound} Слухати</button><button class="btn round" id="sl">Повільно</button></div><details class="script"><summary>Показати текст</summary>${r.say.map(s => `<p class="${s[0]}">${en(s.slice(3))}</p>`).join('')}</details>` : `<div class="row"><button class="btn round" id="ra">${ICON.sound} Слухати</button></div><article class="read" id="rb">${sentHtml(r.text)}</article><p class="hint">Затисни або натисни слово, щоб побачити переклад.</p>`) + '<div id="qs"></div>';
+    if (aud) { $('#pl').onclick = () => Voice.say(r.say); $('#sl').onclick = () => Voice.say(r.say, {slow: 1}); Voice.say(r.say); } else $('#ra').onclick = e => readAloud(rawSents(r.text), e.currentTarget, $('#rb'));
     let ok = 0;
     const qs = $('#qs'), ask = () => {
       const q = splitQ(r.q[i]), o = shuffle(q.o), d = document.createElement('div'); d.className = 'q';
@@ -250,11 +253,11 @@ async function reviewText(v) {
   if (a.known < 0.5) return '<p class="note">Це не схоже на англійський текст, тож перевірити його не вийде.</p>';
   if (AI.key()) {
     try {
-      const r = await AI.ask('You are a kind English teacher for a Ukrainian learner. Check the text. Reply ONLY with JSON {"level":"A1|A2|B1|B2|C1","summary":string,"errors":[{"was":string,"better":string,"why":string}],"tip":string}. summary, why and tip are in simple Ukrainian, 1-2 sentences each. "was" is an exact short fragment. Give at most 6 most important errors; never invent errors.', [{me: 1, t: v}], true);
+      const r = await AI.ask('You are a kind English teacher for a Ukrainian learner. Check the text. Reply ONLY with JSON {"level":"A1|A2|B1|B2|C1","summary":string,"errors":[{"was":string,"better":string,"why":string}],"tip":string}. summary, why and tip are in simple Ukrainian, 1-2 sentences each. "was" is an exact short fragment. Give at most 6 most important errors; never invent errors.', [{me: 1, t: v}], true); Errs.ai(r.errors);
       return `<div class="report"><p>${esc(r.summary)}</p>${errList(r.errors)}<p class="why">${esc(r.tip || '')}</p></div>`;
     } catch (e) { html = `<p class="note">${AI.why(e)}</p>`; }
   }
-  const tips = [];
+  Errs.text(v); const tips = [];
   if (a.avg < 6) tips.push('Речення дуже короткі. Спробуй з’єднати деякі через because, so, but або which.');
   if (a.avg > 24) tips.push('Деякі речення задовгі. Розділи їх на два.');
   if (a.simple.length + a.rich.length < 2) tips.push('Додай сполучники: because, although, however, when.');
@@ -286,7 +289,7 @@ function grammarTasks(id, n = 4) {
   const g = GRID[id]; let ok = 0, seen = 0;
   const qs = shuffle(g.q).slice(0, n);
   return [{k: 'rule', g: id}, ...qs.map(q => ({k: 'gram', g: id, q, onGrade(good) {
-    if (this.again) return; seen++; if (good) ok++;
+    if (this.again) return; seen++; if (good) ok++; else Errs.add({t: 'g', g: id, s: q.s, v: this.said || ''});
     if (seen === qs.length) { const r = P().gram[id] = P().gram[id] || {s: 0, n: 0}; r.n++; r.last = dayKey(); r.score = Math.round(ok * 100 / qs.length);
       if (ok / qs.length >= 0.75) { r.s = Math.min(r.s + 1, 6); } else r.s = Math.max(0, r.s - 1);
       r.due = addDays(dayKey(), [1, 3, 7, 16, 35, 75, 120][r.s]); if (r.s >= 2) P().weak = P().weak.filter(x => x !== id); Store.save(); }
@@ -297,22 +300,24 @@ function dayPlan() {
   const due = SRS.due().slice(0, 18), left = Math.max(0, p.set.news - (today.news || 0));
   // багато повторень — менше нового, щоб не накопичувалось
   const fresh = SRS.fresh(due.length > 16 ? Math.min(left, 3) : left);
-  return {due, fresh, g: nextGrammar(), mins: Math.max(2, Math.round(due.length * 0.25 + fresh.length * 0.8 + (fresh.length || due.length ? 1.5 : 0) + 2))};
+  const errs = Math.min(4, Errs.due().length);
+  return {due, fresh, errs, g: nextGrammar(), mins: Math.max(2, Math.round(errs * 0.4 + due.length * 0.25 + fresh.length * 0.8 + (fresh.length || due.length ? 1.5 : 0) + 2))};
 }
 function dailyTasks(pl = dayPlan()) {
   const T = [];
-  for (const id of shuffle(pl.due)) { const c = P().cards[id]; T.push({k: reviewKind(c, id), id, rate: 1}); }
-  const second = pl.due.filter(id => P().cards[id].deep).map(id => ({k: pick(['gaptype', 'build']), id}));
+  for (const id of shuffle(pl.due)) { const c = P().cards[id]; T.push({k: reviewKind(c, id), id, rate: 1, st: 'Повторення'}); }
+  T.push(...Errs.tasks(pl.errs).map(x => ({...x, st: 'Мої помилки'})));
+  const second = pl.due.filter(id => P().cards[id].deep).map(id => ({k: pick(['gaptype', 'build']), id, st: 'Нові слова'}));
   for (let i = 0; i < pl.fresh.length; i += 3) {
     const g = pl.fresh.slice(i, i + 3);
-    g.forEach(id => T.push({k: 'intro', id})); shuffle(g).forEach(id => T.push({k: 'en-uk', id})); shuffle(g).forEach(id => T.push({k: 'gap', id, rate: 1}));
+    g.forEach(id => T.push({k: 'intro', id, st: 'Нові слова'})); shuffle(g).forEach(id => T.push({k: 'en-uk', id, st: 'Нові слова'})); shuffle(g).forEach(id => T.push({k: 'gap', id, rate: 1, st: 'Нові слова'}));
   }
-  T.push(...second);
-  if (pl.g) T.push(...grammarTasks(pl.g.id));
+  T.push(...(pl.fresh.length ? second : second.map(x => ({...x, st: 'Повторення'}))));
+  if (pl.g) T.push(...grammarTasks(pl.g.id).map(x => Object.assign(x, {st: 'Граматика'})));
   const known = [...pl.fresh, ...pl.due].filter(id => wordOf(id).ex);
-  shuffle(known).slice(0, 2).forEach(id => T.push({k: 'dictate', id}));
-  const b = shuffle(pl.fresh.filter(id => wordOf(id).ex && wordOf(id).exuk))[0]; if (b) T.push({k: 'build', id: b});
-  const comp = pl.due.find(id => P().cards[id].deep) || pl.fresh[0] || pl.due[0]; if (comp) T.push({k: 'compose', id: comp});
+  shuffle(known).slice(0, 2).forEach(id => T.push({k: 'dictate', id, st: 'Слухання'}));
+  const b = shuffle(pl.fresh.filter(id => wordOf(id).ex && wordOf(id).exuk))[0]; if (b) T.push({k: 'build', id: b, st: 'Своє речення'});
+  const comp = pl.due.find(id => P().cards[id].deep) || pl.fresh[0] || pl.due[0]; if (comp) T.push({k: 'compose', id: comp, st: 'Своє речення'});
   return T;
 }
 function startDay() {
@@ -333,10 +338,10 @@ function bonus() { // одна порада на день, без примусу
 function endScreen(s, title) {
   document.body.classList.remove('focus'); nav('today');
   const n = s.good + s.bad, ids = [...new Set([...s.missed, ...s.seen])], b = bonus();
-  app().innerHTML = `<section class="page"><h1>${title}</h1>${n ? `<p class="lead">${s.good} з ${plural(n, 'відповіді', 'відповідей', 'відповідей')} правильні.</p>` : ''}
+  const sts = [...new Set(s.tasks.map(t => t.st).filter(Boolean))];
+  app().innerHTML = `<section>${band(`<h1>${title}</h1>${n ? `<p class="lead">${s.good} з ${plural(n, 'відповіді', 'відповідей', 'відповідей')} правильні.</p>` : ''}${sts.length > 1 ? `<ol class="route all" style="--n:${sts.length}">${sts.map(x => `<li><b>${x}</b></li>`).join('')}</ol>` : ''}<p class="row"><a class="btn start" href="#/today">На головну</a></p>`)}<div class="page">
     ${ids.length ? `<h2>${s.missed.length ? 'Слова, на які варто глянути ще раз' : 'Сьогоднішні слова'}</h2>${wordRows(ids)}` : ''}
-    <h2>Якщо хочеться ще</h2><a class="card go" href="${b[0]}"><span class="tag">${b[1]}</span><b>${esc(b[2])}</b></a>
-    <p><a class="btn main" href="#/today">На головну</a></p></section>`;
+    <h2>Якщо хочеться ще</h2>${chg([Errs.due().length && ['#/errors', 'Мої помилки', plural(Errs.due().length, 'завдання', 'завдання', 'завдань')], [b[0], esc(b[2]), b[1].toLowerCase()], ['#/repeat', 'Повторюй уголос', '8 речень']])}</div></section>`;
   if (location.hash !== '#/done') history.replaceState(null, '', '#/done');
   window.scrollTo(0, 0);
 }

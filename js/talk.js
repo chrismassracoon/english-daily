@@ -3,9 +3,9 @@
 let C = null;
 function talkList() {
   const li = Math.max(0, LV.indexOf((P().level || 'A2').slice(0, 2)));
-  app().innerHTML = `<section class="page"><h1>Розмова</h1><p class="lead">Вибери ситуацію й відповідай англійською. Наприкінці буде розбір помилок.</p>
-    <div class="grid">${[{id: 'free', name: 'Вільна розмова', l: '', role: 'Про вихідні, фільми, подорожі й плани.'}, ...DATA.dialogs].map(d => `<a class="card go" href="#/talk/${d.id}"><span class="tag">${d.l || 'будь-який рівень'}${P().done['t-' + d.id] ? ' · пройдено' : ''}</span><b>${d.name}</b><span>${d.role}</span></a>`).join('')}</div>
-    <div class="aibox">${AI.key() ? '<b>Живий ШІ увімкнено.</b> Бот розуміє будь-які відповіді й розбирає помилки детально. <a href="#/settings">Налаштування</a>' : '<b>Зараз працює простий бот.</b> Він розуміє відповіді в межах ситуації. Щоб говорити про що завгодно, можна безкоштовно підключити живий ШІ від Google. <a href="#/ai">Як підключити</a>'}</div></section>`;
+  app().innerHTML = `<section>${band('<h1>Розмова</h1><p class="lead">Вибери ситуацію й відповідай англійською. Наприкінці буде розбір помилок.</p>')}<div class="page">
+    ${chg([{id: 'free', name: 'Вільна розмова', l: '', role: 'Про вихідні, фільми, подорожі й плани.'}, ...DATA.dialogs].map(d => ['#/talk/' + d.id, `${d.name}<small>${d.role}</small>`, `${d.l || 'будь-який'}${P().done['t-' + d.id] ? ' · пройдено' : ''}`]))}
+    <div class="aibox">${AI.key() ? '<b>Живий ШІ увімкнено.</b> Бот розуміє будь-які відповіді й розбирає помилки детально. <a href="#/settings">Налаштування</a>' : '<b>Зараз працює простий бот.</b> Він розуміє відповіді в межах ситуації. Щоб говорити про що завгодно, можна безкоштовно підключити живий ШІ від Google. <a href="#/ai">Як підключити</a>'}</div></div></section>`;
 }
 function startTalk(id, mode) {
   const free = id === 'free', d = free ? {id, name: 'Вільна розмова', role: 'Просто поговоримо. Відповідай повними реченнями.', ai: 'a friendly, curious person having a casual chat with the learner; ask about weekends, films, games, travel, food or plans'} : DATA.dialogs.find(x => x.id === id);
@@ -15,7 +15,7 @@ function startTalk(id, mode) {
   app().innerHTML = `<section class="chat"><header class="runbar"><a class="icon" href="#/talk" aria-label="Вийти з розмови">${ICON.close}</a><div class="chatname"><b>${d.name}</b><span>${C.ai ? 'живий ШІ' : 'простий бот'}</span></div><button class="btn small" id="fin">Завершити</button></header>
     <div class="msgs" id="msgs" aria-live="polite"><p class="role">${d.role}</p></div>
     <div class="hintbox" id="hintbox" hidden></div>
-    <form class="say" id="say"><button type="button" class="btn ghost small" id="hint">Підказка</button>${SR ? `<button type="button" class="icon" id="mic" aria-label="Сказати вголос">${ICON.mic}</button>` : ''}<textarea id="txt" rows="1" lang="en" autocomplete="off" placeholder="Write in English…" aria-label="Твоя відповідь англійською"></textarea><button class="icon send" aria-label="Надіслати">${ICON.send}</button></form></section>`;
+    <form class="say" id="say"><button type="button" class="btn ghost small" id="hint">Підказка</button>${SR ? `<button type="button" class="icon" id="mic" aria-label="Сказати вголос">${ICON.mic}</button>` : ''}<textarea id="txt" rows="1" lang="en" autocomplete="off" placeholder="English…" aria-label="Твоя відповідь англійською"></textarea><button class="icon send" aria-label="Надіслати">${ICON.send}</button></form></section>`;
   $('#say').onsubmit = e => { e.preventDefault(); sendMsg(); };
   $('#txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); sendMsg(); } };
   $('#txt').oninput = e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px'; };
@@ -27,7 +27,7 @@ function bubble(t, me) {
   const m = document.createElement('div'); m.className = 'msg ' + (me ? 'me' : 'bot');
   m.innerHTML = en(t) + (me ? '' : spk(t)); $('#msgs').append(m); m.scrollIntoView({block: 'end'}); $('#msgs').scrollTop = 1e9; return m;
 }
-function botSay(t, quiet) { C.log.push({me: 0, t}); bubble(t); if (!quiet) Voice.say(t); $('#hintbox').hidden = true; if (matchMedia('(min-width:800px)').matches) $('#txt')?.focus(); }
+function botSay(t, quiet) { C.log.push({me: 0, t}); bubble(t); if (!quiet) Voice.say(C.slots?.name ? t.replace(', ' + C.slots.name + '!', '!') : t); $('#hintbox').hidden = true; if (matchMedia('(min-width:800px)').matches) $('#txt')?.focus(); }
 function sendMsg() {
   const t = $('#txt').value.trim(); if (!t || C.busy || C.over) return;
   if (/[а-яіїєґ]{3}/i.test(t)) { toast('Спробуй англійською. Якщо важко, натисни «Підказка».'); return; }
@@ -101,19 +101,19 @@ async function endTalk() {
   const c = C, mine = c.log.filter(m => m.me); Voice.stop(); C = {over: true};
   P().done['t-' + c.d.id] = dayKey(); logDay('talk');
   document.body.classList.remove('focus');
-  const page = inner => { app().innerHTML = `<section class="page"><p class="tag">${c.d.name}</p><h1>Розбір розмови</h1>${inner}<p class="row"><a class="btn main" href="#/talk">До розмов</a><button class="btn ghost" id="rt">Ще раз цю ситуацію</button></p></section>`; $('#rt').onclick = () => startTalk(c.d.id); window.scrollTo(0, 0); };
+  const page = inner => { app().innerHTML = `<section>${band(`<p class="tag">${c.d.name}</p><h1>Розбір розмови</h1>`)}<div class="page">${inner}<p class="row"><a class="btn main" href="#/talk">До розмов</a><button class="btn ghost" id="rt">Ще раз цю ситуацію</button></p></div></section>`; $('#rt').onclick = () => startTalk(c.d.id); window.scrollTo(0, 0); };
   let note = '';
   if (c.ai && AI.key()) {
     page('<p class="lead">Перечитую розмову…</p>');
     try {
       const r = await AI.ask(`You are an English teacher. A Ukrainian learner (level ${P().level || 'A2+'}) had this role-play: ${c.d.role}. Analyse ONLY the learner's lines. Ignore missing capital letters and final full stops. Reply ONLY with JSON {"summary":string,"errors":[{"was":string,"better":string,"why":string}],"natural":[{"was":string,"better":string}],"phrases":[{"en":string,"uk":string}]}. summary and why: simple Ukrainian, short. errors: real mistakes only, most important first, at most 6. natural: up to 3 correct lines that could sound more natural. phrases: 3-4 useful phrases for this situation with Ukrainian translation.`, [{me: 1, t: c.log.map(m => (m.me ? 'Learner: ' : 'Partner: ') + m.t).join('\n')}], true);
       if (location.hash.indexOf('#/talk') !== 0) return;
-      const ph = (r.phrases || []).slice(0, 4).filter(x => x.en && x.uk);
+      Errs.ai(r.errors); const ph = (r.phrases || []).slice(0, 4).filter(x => x.en && x.uk);
       page(`<p class="lead">${esc(r.summary)}</p>${r.errors?.length ? `<h2>Помилки і як краще</h2>${errList(r.errors)}` : ''}${r.natural?.length ? `<h2>Можна природніше</h2><ul class="errs">${r.natural.slice(0, 3).map(e => `<li><span class="en" lang="en">${esc(e.was)}</span><ins>${en(e.better || '')}</ins></li>`).join('')}</ul>` : ''}${phraseList(ph)}`);
       return bindPhrases(ph);
     } catch (e) { note = `<p class="note">${AI.why(e)} Ось простіший розбір.</p>`; if (location.hash.indexOf('#/talk') !== 0) return; }
   }
-  const bad = mine.map(m => ({m, e: lint(m.t)})).filter(x => x.e.length), nodes = c.d.nodes || {};
+  const bad = mine.map(m => ({m, e: lint(m.t)})).filter(x => x.e.length), nodes = c.d.nodes || {}; mine.forEach(m => Errs.text(m.t));
   const used = [...new Set(mine.map(m => m.node).filter(Boolean))], short = mine.filter(m => m.t.split(/\s+/).length <= 2).length;
   page(note + `<p class="lead">${plural(mine.length, 'репліка', 'репліки', 'реплік')}. ${bad.length ? 'Ось що варто поправити:' : 'Типових помилок не видно. Чудово!'}</p>
     ${bad.length ? `<h2>Помилки і як краще</h2><ul class="errs">${bad.map(({m, e}) => `<li>${hl(m.t, e)}${better(m.t) ? `<ins>${en(better(m.t))}</ins>` : ''}${e.map(x => `<p>${esc(x.msg)}</p>`).join('')}${m.node && nodes[m.node] ? `<p>Природний варіант: ${en(nodes[m.node].ex[0])} ${spk(nodes[m.node].ex[0])}</p>` : ''}</li>`).join('')}</ul>` : ''}

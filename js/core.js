@@ -45,7 +45,8 @@ const Store = {
     try { const s = localStorage.getItem(KEY); if (s) DB = JSON.parse(s); }
     catch (e) { try { DB = JSON.parse(localStorage.getItem(KEY + '-copy')); } catch (_) {} if (!DB) DB = {v:1, cur:null, profiles:{}}; }
   },
-  save() {
+  save() { const p = P(); if (p) p.at = Math.max(Date.now(), (p.at || 0) + 1); this.write(); if (typeof Cloud !== 'undefined' && p && p.uid) Cloud.soon(); },
+  write() {
     try { localStorage.setItem(KEY, JSON.stringify(DB)); this.ok = true; }
     catch (e) { this.ok = false; }
   },
@@ -144,32 +145,68 @@ function lookup(raw) {
 const en = (t, cls = '') => `<span class="en ${cls}" lang="en">${esc(t).replace(/(&#39;|&amp;|&quot;|&lt;|&gt;)|([A-Za-z]+(?:(?:&#39;|’|-)[A-Za-z]+)*)/g, (m, ent, w) => ent ? ent : `<w>${w}</w>`)}</span>`;
 
 /* ---------- голос ---------- */
+/* Готовий текст застосунку озвучено заздалегідь (папка audio). Голос браузера лишається для власних слів і живого ШІ. */
+const sayClean = t => String(t).replace(/^[AB]:\s*/, '').replace(/^\(.*?\)\s*…?/, '').replace(/[’‘`]/g, "'").replace(/[“”«»"]/g, '').replace(/\s+/g, ' ').trim();
+const sayParts = t => (sayClean(t).replace(/\b(Mr|Mrs|Ms|Dr)\. /g, '$1.\u00a0').match(/[^.!?…]*(?:\.(?=\S)[^.!?…]*)*[.!?…]*\s*/g) || []).map(x => x.trim()).filter(x => /[a-z0-9]/i.test(x));
+const sayId = (t, v = 'a') => { let h = 5381, g = 52711; for (const c of v + '|' + t.toLowerCase().replace(/\u00a0/g, ' ').replace(/\.$/, '')) { h = Math.imul(h, 33) ^ c.charCodeAt(0); g = Math.imul(g, 31) + c.charCodeAt(0) | 0; } return (h >>> 0).toString(36) + (g >>> 20).toString(36); };
+const REC = {}; (DATA.audio || []).forEach(([pack, ids]) => ids.split(' ').forEach(id => REC[id] = pack));
+const PACKS = {}; // пакет: обіцянка із записами
+window.AUDIO_PACK = (name, data) => PACKS[name]?.ok(data);
+function loadPack(name) {
+  if (PACKS[name]) return PACKS[name].p;
+  const o = PACKS[name] = {}; o.p = new Promise((ok, no) => { o.ok = ok; const s = document.createElement('script'); s.src = `audio/${name}.js`; s.onload = () => s.remove(); s.onerror = () => { s.remove(); delete PACKS[name]; no(new Error('audio')); }; document.head.append(s); });
+  o.p.catch(() => {}); return o.p;
+}
 const Voice = {
-  on: 'speechSynthesis' in window, list: [],
+  synth: 'speechSynthesis' in window, on: true, list: [], run: 0, el: typeof Audio === 'undefined' ? null : new Audio(),
   init() {
-    if (!this.on) return;
+    if (this.el) { // телефони дозволяють звук лише після дотику, тож «відкриваємо» програвач першим дотиком
+      this.el.preservesPitch = true;
+      const un = () => { if (!this.el.src) { this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; this.el.play().catch(() => {}); } };
+      addEventListener('pointerdown', un, {once: true, capture: true}); addEventListener('keydown', un, {once: true, capture: true});
+    }
+    if (!this.synth) return;
     const f = () => { this.list = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)); };
     f(); speechSynthesis.addEventListener?.('voiceschanged', f);
   },
   main() {
     const want = P()?.set.voice; const L = this.list;
-    return L.find(v => v.voiceURI === want) || L.find(v => /natural|google uk english female|samantha/i.test(v.name)) || L.find(v => /en[-_]GB/i.test(v.lang)) || L[0];
+    return L.find(v => v.voiceURI === want) || L.find(v => /natural/i.test(v.name)) || L.find(v => /google uk english female|samantha/i.test(v.name)) || L.find(v => /en[-_]GB/i.test(v.lang)) || L[0];
   },
-  say(text, {slow, b, done} = {}) {
-    if (!this.on) { done?.(); return; }
-    speechSynthesis.cancel();
-    const lines = Array.isArray(text) ? text : [text];
-    const A = this.main(), B = this.list.find(v => A && v.name !== A.name && v.lang.slice(0, 2) === 'en' && /female|hazel|zira|susan|jenny|sonia|aria/i.test(v.name) !== /female|hazel|zira|susan|jenny|sonia|aria/i.test(A.name)) || this.list.find(v => A && v.name !== A.name);
-    lines.forEach((t, i) => {
-      const isB = /^B:/.test(t) || b;
-      const u = new SpeechSynthesisUtterance(t.replace(/^[AB]:\s*/, '').replace(/^\(.*?\)\s*…?/, ''));
-      u.lang = 'en-GB'; const v = isB && B ? B : A; if (v) { u.voice = v; u.lang = v.lang; }
-      u.rate = (P()?.set.rate || 0.95) * (slow ? 0.7 : 1); if (isB && !B) u.pitch = 0.8;
-      if (i === lines.length - 1 && done) { u.onend = done; u.onerror = done; }
-      speechSynthesis.speak(u);
+  plan(text) { // [{t, v, id, gap}]: що і яким голосом сказати
+    const out = [];
+    (Array.isArray(text) ? text : [text]).forEach((line, n) => { const n0 = out.length;
+      const v = /^B:/.test(line) ? 'b' : 'a', whole = sayClean(line); if (!whole) return;
+      const ids = (x => x.every(y => REC[y.id]) ? x : [{t: whole, v}])(sayParts(line).map(t => ({t, v, id: sayId(t, v)})));
+      if (REC[sayId(whole, v)]) out.push({t: whole, v, id: sayId(whole, v), gap: 350}); else { out.push(...ids.map(x => ({...x, gap: 60}))); if (out.length) out[out.length - 1].gap = 350; }
+      for (let i = n0; i < out.length; i++) out[i].n = n;
+    });
+    return out;
+  },
+  preload(texts) { for (const t of texts) for (const x of this.plan(t)) if (x.id) loadPack(REC[x.id]).catch(() => {}); },
+  async say(text, {slow, done, on} = {}) {
+    this.stop(); const me = this.run, q = this.plan(text), rate = (P()?.set.rate || 0.95) / 0.95 * (slow ? 0.75 : 1);
+    for (const [i, x] of q.entries()) {
+      let ok = false; on?.(x.n);
+      if (x.id && this.el) try { const d = (await loadPack(REC[x.id]))[x.id]; if (me !== this.run) return; await this.play(d, rate); ok = true; } catch (_) {}
+      if (me !== this.run) return;
+      if (!ok) await this.speak(x.t, x.v, rate * 0.95);
+      if (i < q.length - 1) await new Promise(r => setTimeout(r, x.gap));
+      if (me !== this.run) return;
+    }
+    done?.();
+  },
+  play(b64, rate) {
+    return new Promise((ok, no) => { const a = this.el; a.onended = a.onpause = () => ok(); a.onerror = () => no(new Error('play')); a.src = 'data:audio/mpeg;base64,' + b64; a.defaultPlaybackRate = a.playbackRate = rate; a.play().catch(no); });
+  },
+  speak(t, v, rate) {
+    if (!this.synth) return Promise.resolve();
+    return new Promise(ok => {
+      const u = new SpeechSynthesisUtterance(t), A = this.main(), fem = /female|hazel|zira|susan|jenny|sonia|aria/i, B = v === 'b' && A && (this.list.find(x => x.name !== A.name && fem.test(x.name) !== fem.test(A.name)) || this.list.find(x => x.name !== A.name));
+      u.lang = 'en-GB'; const w = B || A; if (w) { u.voice = w; u.lang = w.lang; } u.rate = rate; u.onend = u.onerror = () => ok(); speechSynthesis.speak(u);
     });
   },
-  stop() { if (this.on) speechSynthesis.cancel(); }
+  stop() { this.run++; if (this.synth) speechSynthesis.cancel(); if (this.el && !this.el.paused) { this.el.onended = this.el.onpause = null; this.el.pause(); } }
 };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function listen(onText, onEnd) {
