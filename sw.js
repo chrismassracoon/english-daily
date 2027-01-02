@@ -1,5 +1,5 @@
 /* Робота без інтернету. Свіжа версія береться з мережі, збережена — коли мережі немає. */
-const C = 'english-v6', A = 'english-audio';
+const C = 'english-v7', A = 'english-audio';
 const FILES = ['./', 'index.html', 'css/style.css', 'fonts/commissioner-cyrillic.woff2', 'fonts/commissioner-latin.woff2', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', ...['audio', 'words', 'grammar', 'test', 'test2', 'texts', 'dialogs', 'glossary', 'basic', 'cloud'].map(x => `data/${x}.js`), ...['fix', 'core', 'lesson', 'level', 'talk', 'call', 'games', 'extra', 'cabinet', 'sync', 'app', 'old'].map(x => `js/${x}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('english-') && x !== C && x !== A).map(x => caches.delete(x)))).then(() => self.clients.claim())));
