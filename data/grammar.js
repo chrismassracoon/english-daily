@@ -284,5 +284,331 @@ c|Not only ___ late, but he also forgot the tickets.|was he|he was|did he|he did
 c|___ I known about the strike, I would have driven.|Had|If|Have|Would//Had I known = If I had known.
 c|Rarely ___ an actor so convincing.|do we see|we see|we do see|are we see//Rarely + do we see.
 t|Only later ___ I realise my mistake. (do)|did//Only later did I…
-o|No sooner had we left than it started raining|Щойно ми вийшли, як почався дощ.`}
+o|No sooner had we left than it started raining|Щойно ми вийшли, як почався дощ.`},
+{id:'poss', l:'A1', name:'Чий: мій, її, Оленин', en:"'s / my / mine",
+ rule:["Чиє — через <b>'s</b>: <b>Olena's car</b> (машина Олени), а не «car of Olena».","Перед предметом: <b>my, your, his, her, its, our, their</b>: <b>my car</b>.","Без предмета: <b>mine, yours, his, hers, ours, theirs</b>: <b>It's mine</b>."],
+ ex:["My friend's keys are on the table.|Ключі мого друга на столі.",'That red bike is mine.|Той червоний велосипед мій.'],
+ q:`c|My ___ car is very old.|brother's|brother|brothers|of brother//Машина кого? Brother's.
+c|This isn't my bag, it's ___.|hers|her|she|her's//Без предмета → hers, без апострофа.
+c|We love ___ new flat.|our|ours|us|we//Далі йде предмет → our.
+c|The dog is looking for ___ ball.|its|it's|it|hers//Its = його. It's = it is.
+c|Don't take that phone, it's ___!|mine|my|me|our//Без предмета → mine.
+t|These are my ___ toys. (children)|children's//Іграшки дітей → children's.
+t|Is this ___ seat? (you)|your//Перед предметом → your.
+t|They live with ___ parents. (they)|their//Перед іменником → their.
+o|My sister's husband is a doctor|Чоловік моєї сестри — лікар.
+o|Is this umbrella yours|Ця парасолька твоя?`},
+{id:'quest', l:'A1', name:'Питальні слова', en:'where / when / how / who',
+ rule:['Порядок такий: питальне слово, потім <b>do / does</b>, хто і дієслово: <b>Where do you live?</b>','З to be допоміжне не потрібне: <b>Where is he?</b>','Коли питаємо, <i>хто</i> робить, теж без do: <b>Who lives here?</b>'],
+ ex:['What time do you finish work?|О котрій ти закінчуєш роботу?','Who wants coffee?|Хто хоче кави?'],
+ q:`c|Where ___ you work?|do|are|does|is//Work — дієслово, you → do.
+c|___ is your birthday, in May or in June?|When|Where|Who|Whose//Питаємо про час.
+c|What time ___ the film start?|does|do|is|has//The film = it → does.
+c|___ lives in this house?|Who|Who does|Where|Whose//Питаємо, хто живе: без does.
+c|How ___ is this jacket, forty euros or fifty?|much|many|long|far//Ціна → How much.
+c|___ don't you like coffee?|Why|Who|What|Whose//Чому → Why.
+t|How ___ people are coming tonight? (скільки)|many//People можна порахувати → many.
+t|___ are you going, home or to the shop? (куди)|where//Куди й де — однаково: where.
+o|What do you do in the evening|Що ти робиш увечері?
+o|How often does she visit you|Як часто вона до тебе приходить?`},
+{id:'pron', l:'A1', name:'Мене, його, їм', en:'me / him / her / us / them',
+ rule:['Хто робить — перед дієсловом: <b>I, he, she, we, they</b>.','Кого, кому, з ким — після дієслова чи прийменника: <b>me, him, her, us, them</b>: <b>I know him. Come with us.</b>','Про речі: одна — <b>it</b>, кілька — <b>them</b>.'],
+ ex:['I see them every day.|Я бачу їх щодня.','Can you come with me?|Можеш піти зі мною?'],
+ q:`c|They are new here. I don't know ___.|them|they|their|they're//Знаю кого? → them.
+c|Can you help ___, please?|us|we|our|we're//Допомогти кому? → us.
+c|This present is for ___.|her|she|hers|she's//Після for → her.
+c|___ often calls me in the evening.|She|Her|Hers|Them//Хто телефонує → She.
+c|Where are my glasses? I can't find ___.|them|it|they|their//Glasses — множина → them.
+t|I love this song. Listen to ___!|it//Song — одна річ → it.
+t|My dad is at home. Call ___ now! (he)|him//Після дієслова → him.
+t|Can you send ___ the address? (I)|me//Надіслати кому? → me.
+o|Tell us about your holiday|Розкажи нам про свою відпустку.
+o|She never listens to me|Вона ніколи мене не слухає.`},
+{id:'adv', l:'A2', name:'Повільний чи повільно', en:'slow / slowly, good / well',
+ rule:['Який предмет — прикметник: <b>a slow car</b>. Як відбувається дія — прислівник на <b>-ly</b>: <b>drive slowly</b>.','Винятки: good → <b>well</b>, fast → <b>fast</b>, hard → <b>hard</b>. <b>Hardly</b> означає «ледве».','Після <b>be, look, feel, taste</b> беремо прикметник: <b>It tastes good</b>.'],
+ ex:['She sings beautifully.|Вона гарно співає.','The soup smells delicious.|Суп смачно пахне.'],
+ q:`c|She speaks English very ___.|well|good|goodly|nice//Як говорить? → well.
+c|Drive ___, the road is wet.|carefully|careful|care|caring//Як їхати? → carefully.
+c|He's a ___ driver.|careful|carefully|care|with care//Який водій? → careful.
+c|This soup tastes ___.|great|greatly|well|goodly//Після taste — прикметник.
+c|You look ___. Is everything OK?|tired|tiredly|tiredness|tire//Після look — прикметник.
+c|He works very ___, even at weekends.|hard|hardly|hardy|hardness//Hard = багато, наполегливо.
+t|The children are playing ___. (quiet)|quietly//Як граються? + ly.
+t|She opened the door ___ and went in. (slow)|slowly//Як відчинила? + ly.
+t|Don't talk so ___, I can't understand you. (fast)|fast//Fast не змінюється.
+o|He answered all the questions correctly|Він правильно відповів на всі запитання.`},
+{id:'freq', l:'A2', name:'Завжди, часто, ніколи', en:'always / usually / never',
+ rule:['<b>Always, usually, often, never</b> ставимо перед дієсловом: <b>I never eat fish</b>.','Але після to be: <b>She is always late</b>.','<b>Never</b> уже заперечує, тому без don\'t. <b>Every day, twice a week</b> — у кінці речення.'],
+ ex:['We usually have lunch at one.|Ми зазвичай обідаємо о першій.','He is never at home.|Його ніколи немає вдома.'],
+ q:`c|She ___ late for work.|is never|never is|isn't never|never//Після to be: is never.
+c|I ___ breakfast at home.|usually have|have usually|am usually have|usually having//Перед дієсловом.
+c|We go swimming ___.|twice a week|twice in week|two in a week|second a week//Двічі на тиждень = twice a week.
+c|My parents ___ TV in the morning.|never watch|don't never watch|watch never|are never watch//Never без don't і перед дієсловом.
+c|Do you ___ walk to work?|always|every day|twice a week|on Mondays//Перед дієсловом стоїть always, решта — у кінці.
+c|I ___ on Sundays.|don't usually work|usually not work|not usually work|don't work usual//Don't usually + дієслово.
+t|How ___ do you call your parents? (часто)|often//Як часто → How often.
+t|He goes to the gym three ___ a week. (рази)|times//Three times a week.
+o|I always forget people's names|Я завжди забуваю імена людей.
+o|Our bus is usually full|Наш автобус зазвичай повний.`},
+{id:'eding', l:'A2', name:'Нудний чи знуджений', en:'boring / bored',
+ rule:['<b>-ed</b> — що людина відчуває: <b>I\'m bored</b> (мені нудно).','<b>-ing</b> — яка річ або подія: <b>The film is boring</b> (фільм нудний).','Обережно: <b>I\'m boring</b> означає «я нудна людина».'],
+ ex:["I'm interested in history.|Мене цікавить історія.",'It was a tiring week.|Це був виснажливий тиждень.'],
+ q:`c|I was ___ during the lesson.|bored|boring|bore|to bore//Що я відчував → bored.
+c|The news was ___.|shocking|shocked|shock|shocks//Які новини → shocking.
+c|Are you ___ in history?|interested|interesting|interest|interests//Людині цікаво → interested.
+c|It was a very ___ day.|tiring|tired|tire|tiredness//Який день → tiring.
+c|The kids were ___ about the trip.|excited|exciting|excite|excitement//Що відчували діти → excited.
+c|Her story was really ___.|surprising|surprised|surprise|surprises//Яка історія → surprising.
+t|I'm ___ of flying. (frighten)|frightened//Моє відчуття → -ed.
+t|The instructions are very ___. (confuse)|confusing//Які інструкції → -ing.
+o|We were disappointed with the hotel|Ми були розчаровані готелем.
+o|This is the most exciting match of the year|Це найзахопливіший матч року.`},
+{id:'tag', l:'B1', name:'…, чи не так?', en:"isn't it? / do you?",
+ rule:['Речення ствердне — хвостик заперечний: <b>You\'re tired, aren\'t you?</b>','Речення заперечне — хвостик ствердний: <b>You don\'t smoke, do you?</b>','Допоміжне слово беремо з речення, а якщо його немає — <b>do, does, did</b>. Після Let\'s: <b>shall we?</b>'],
+ ex:["You're from Lviv, aren't you?|Ти зі Львова, правда?","He doesn't eat meat, does he?|Він не їсть м’яса, так?"],
+ q:`c|It's cold today, ___?|isn't it|doesn't it|it isn't|aren't it//It is → isn't it?
+c|You live near here, ___?|don't you|aren't you|isn't it|you don't//Live → don't you?
+c|She can't swim, ___?|can she|can't she|does she|is she//Can't → can she?
+c|They went home, ___?|didn't they|weren't they|haven't they|don't they//Went → didn't they?
+c|You haven't seen my keys, ___?|have you|haven't you|do you|did you//Haven't → have you?
+c|Let's go for a walk, ___?|shall we|will we|don't we|do we//Після Let's — shall we?
+t|Your brother speaks German, ___ he?|doesn't//Speaks → doesn't.
+t|He was at the party, ___ he?|wasn't//Was → wasn't.
+t|You won't tell anyone, ___ you?|will//Won't → will.
+t|We've met before, ___ we?|haven't//We have met → haven't.`},
+{id:'indq', l:'B1', name:'Ввічливе запитання', en:'Do you know where he is?',
+ rule:['Після <b>Can you tell me, Do you know, I wonder</b> порядок слів прямий: <b>Do you know where he is?</b>','Do, does, did зникають: Where does she live? → <b>Do you know where she lives?</b>','Якщо питального слова немає, ставимо <b>if</b> або <b>whether</b> (чи).'],
+ ex:['Could you tell me where the lift is?|Не підкажете, де ліфт?',"I wonder if he's at home.|Цікаво, чи він удома."],
+ q:`c|Could you tell me where ___?|the station is|is the station|the station|is station//Прямий порядок слів.
+c|Do you know what time ___?|the shop opens|does the shop open|opens the shop|does open the shop//Без does: the shop opens.
+c|I wonder why ___.|she left|did she leave|she did left|left she//Без did: she left.
+c|Can you tell me ___ this bus goes to the centre?|if|do|does|is//Чи їде → if.
+c|I don't remember what ___.|his name is|is his name|his name|does his name//Прямий порядок слів.
+c|Do you know how much ___?|it costs|does it cost|costs it|it does costs//Без does: it costs.
+t|Do you know where she ___? (work)|works//She works, як у звичайному реченні.
+t|I'd like to know ___ you have any free rooms. (чи)|if;whether//Чи → if або whether.
+o|Do you know where the nearest bank is|Ти не знаєш, де найближчий банк?
+o|Can you tell me what this word means|Можеш сказати, що означає це слово?`},
+{id:'too', l:'B1', name:'Занадто і достатньо', en:'too / enough',
+ rule:['<b>Too</b> (занадто) — перед прикметником: <b>too cold</b>. З предметами: <b>too much sugar, too many people</b>.','<b>Enough</b> (достатньо) — після прикметника, але перед предметом: <b>warm enough, enough time</b>.','Для чого — далі <b>to</b>: <b>too tired to cook, old enough to drive</b>.'],
+ ex:["It's too late to call him.|Йому вже запізно дзвонити.","We don't have enough chairs.|Нам бракує стільців."],
+ q:`c|This bag is ___ heavy for me.|too|enough|too much|too many//Перед прикметником → too.
+c|He isn't ___ to drive.|old enough|enough old|old too|too old enough//Enough після прикметника.
+c|We don't have ___ for the tickets.|enough money|too money|enough moneys|enough of money//Enough перед іменником.
+c|There are ___ people here. Let's go somewhere else.|too many|too much|too|enough many//People можна порахувати → too many.
+c|It's ___ cold to swim.|too|enough|too much|very much//Занадто холодно, щоб… → too.
+c|The box was too heavy ___.|for me to lift|for me lift|that I lift|for lifting me//For me to lift.
+t|Is your coffee sweet ___? (достатньо)|enough//Після прикметника → enough.
+t|You work ___ much. Have a rest! (занадто)|too//Занадто багато = too much.
+o|I was too tired to cook|Я був надто втомлений, щоб готувати.
+o|The water isn't warm enough to swim|Вода недостатньо тепла, щоб плавати.`},
+{id:'such', l:'B1', name:'Такий гарний!', en:'so / such',
+ rule:['<b>So</b> — перед прикметником чи прислівником: <b>so good, so quickly</b>.','<b>Such</b> — коли далі є предмет: <b>such a good film, such nice people</b>.','Але <b>so much, so many</b>. «Такий, що…»: <b>so tired that…</b>'],
+ ex:["It's such a beautiful day!|Такий гарний день!",'The music was so loud that we left.|Музика була така гучна, що ми пішли.'],
+ q:`c|It was ___ good film.|such a|so|so a|such//Є предмет, однина → such a.
+c|The film was ___ good!|so|such|such a|so much//Лише прикметник → so.
+c|They are ___ nice people.|such|so|such a|so much//Множина → such без a.
+c|I've got ___ many things to do.|so|such|such a|too much//Перед many → so.
+c|She was ___ tired that she fell asleep on the bus.|so|such|too|very//So … that.
+c|We had ___ bad weather that we stayed at home.|such|such a|so|too//Weather не рахуємо → such без a.
+t|It was ___ a long day. (такий)|such//Перед a → such.
+t|Why are you driving ___ fast? (так)|so//Перед прислівником → so.
+o|He spoke so quietly that nobody heard him|Він говорив так тихо, що ніхто його не почув.
+o|I've never seen such a big dog|Я ще ніколи не бачив такого великого собаки.`},
+{id:'agree', l:'B1', name:'Я теж. І я ні', en:'so do I / neither do I',
+ rule:['«Я теж» — <b>So + допоміжне + I</b>: She likes jazz, and <b>so do I</b>.','«Я теж ні» — <b>Neither + допоміжне + I</b>: He can\'t swim, and <b>neither can I</b>.','Допоміжне слово беремо з першого речення. Розмовно кажуть <b>Me too. Me neither.</b>'],
+ ex:['She likes jazz, and so do I.|Вона любить джаз, і я теж.',"He can't swim, and neither can I.|Він не вміє плавати, і я теж."],
+ q:`c|You're hungry, and so ___ I.|am|are|do|have//You are … so am I.
+c|He hasn't finished, and neither ___ I.|have|has|haven't|do//Hasn't finished → neither have I.
+c|Tom went home early, and so ___ we.|did|went|do|were//Went → did.
+c|I don't eat meat, and ___.|neither does my wife|so does my wife|neither my wife does|neither doesn't my wife//Neither + does + хто.
+c|I can't drive, and ___ can my sister.|neither|so|too|either//Заперечення → neither.
+c|We're tired, and ___ are the children.|so|too|neither|as//Ствердження → so.
+t|My parents live in Odesa, and so ___ my brother.|does//Live, he → does.
+t|I didn't like the film, and neither ___ my friends.|did//Didn't → did.
+o|She loves dogs and so do I|Вона любить собак, і я теж.
+o|I don't like fish and neither does he|Я не люблю рибу, і він теж.`},
+{id:'both', l:'B1', name:'Обидва, жоден, будь-який', en:'both / either / neither',
+ rule:['<b>Both</b> — обидва, далі множина: <b>both answers are</b>.','<b>Either</b> — будь-який із двох, <b>neither</b> — жоден із двох; далі однина: <b>either day is</b>.','Пари: <b>both … and, either … or, neither … nor</b>.'],
+ ex:['Both my parents are teachers.|Обоє моїх батьків учителі.','You can pay either by card or in cash.|Можна заплатити або карткою, або готівкою.'],
+ q:`c|___ my brothers are taller than me.|Both|Either|Neither|Every//Обидва → both.
+c|You can have ___ tea or coffee.|either|both|neither|or//Або … або → either … or.
+c|___ of us speaks French, so we need a translator.|Neither|Both|Either|Any//Жоден із нас двох → neither.
+c|He's ___ clever and funny.|both|either|neither|too//І … і → both … and.
+c|___ day is fine for me, so you choose.|Either|Both|Neither|Two//Будь-який із двох → either.
+c|I like neither tea ___ coffee.|nor|or|and|not//Neither … nor.
+t|___ of my sisters live abroad. (обидві)|both//Обидві → both.
+t|We can ___ walk or take a taxi. (або)|either//Either … or.
+o|Both answers are correct|Обидві відповіді правильні.
+o|Neither of them called me|Жоден із них мені не подзвонив.`},
+{id:'vprep', l:'B1', name:'Дієслово і його прийменник', en:'wait for / listen to / depend on',
+ rule:['Прийменник учимо разом із дієсловом, дослівно він часто не збігається: <b>depend on</b> (залежати від), <b>wait for</b> (чекати на).','Після прийменника дієслово має <b>-ing</b>: <b>think about moving</b>.','У запитанні прийменник іде в кінець: <b>What are you waiting for?</b> А <b>answer, call, discuss</b> — без прийменника.'],
+ ex:['It depends on the price.|Це залежить від ціни.','Who are you waiting for?|На кого ти чекаєш?'],
+ q:`c|It depends ___ the weather.|on|from|of|at//Залежати від = depend on.
+c|I'm waiting ___ the bus.|for|to|of|with//Чекати на = wait for.
+c|She's very good ___ maths.|at|by|on|of//Добре вміти = good at.
+c|Who does this car belong ___?|to|for|at|of//Належати = belong to.
+c|We spent a lot of money ___ the repair.|on|for|in|at//Витратити на = spend on.
+c|He apologised ___ being late.|for|on|from|of//Вибачитися за = apologise for.
+t|I agree ___ you.|with//Погоджуватися з = agree with.
+t|She's thinking ___ changing her job.|about;of//Думати про = think about.
+t|Thank you ___ helping us.|for//Дякувати за = thank for + -ing.
+o|What are you looking at|На що ти дивишся?
+o|I didn't answer his question|Я не відповів на його запитання.`},
+{id:'when', l:'B1', name:'Коли, щойно, якщо не', en:'when / as soon as / unless',
+ rule:['Про майбутнє після <b>when, as soon as, before, after, until</b> ставимо теперішній час, без will: <b>I\'ll call you when I get home</b>.','<b>Until</b> — доки не: <b>Wait until I come back</b>.','<b>Unless</b> = if not (якщо не): <b>unless it rains</b>. Друге заперечення не потрібне.'],
+ ex:["I'll text you as soon as I land.|Напишу тобі, щойно приземлюся.","We'll go out unless it rains.|Ми підемо гуляти, якщо не буде дощу."],
+ q:`c|I'll call you when I ___ home.|get|will get|got|would get//Після when — без will.
+c|We can't start until everyone ___ here.|is|will be|was|would be//Після until — теперішній час.
+c|As soon as it ___ raining, we'll go out.|stops|will stop|stopped|is stop//Після as soon as — без will.
+c|I won't go ___ you come with me.|unless|without|except|whether//Якщо не = unless.
+c|___ you hurry, you'll miss the train.|Unless|If|When|Until//Якщо не поспішиш → unless.
+c|What will you do after you ___ school?|finish|will finish|finished|would finish//Після after — без will.
+t|I'll tell her as soon as she ___. (arrive)|arrives;has arrived//She → arrives.
+t|Wait here until I ___ back. (come)|come//Після until — без will.
+o|I'll be ready before you get here|Я буду готовий, перш ніж ти сюди приїдеш.
+o|Don't open the door unless I call you|Не відчиняй двері, якщо я тобі не подзвоню.`},
+{id:'able', l:'B1', name:'Міг, зміг, зможу', en:'can / could / be able to',
+ rule:['Загальне вміння в минулому — <b>could</b>: I <b>could</b> swim at five. Вдалося одного разу — <b>was / were able to</b>.','У can немає майбутнього й форми з to, тому: <b>I\'ll be able to, I\'d like to be able to</b>.','Не зміг — <b>couldn\'t</b> підходить завжди.'],
+ ex:["I'll be able to drive next year.|Наступного року я зможу водити.","She couldn't open the window.|Вона не змогла відчинити вікно."],
+ q:`c|I ___ swim when I was five.|could|can|was able|could to//Уміння в минулому → could.
+c|I'll ___ help you tomorrow.|be able to|can|could|able to//Після will → be able to.
+c|The door was locked, but we ___ get in through the window.|were able to|could to|can|were able//Вдалося один раз → were able to.
+c|I haven't ___ sleep well this week.|been able to|could|can|been able//Після have → been able to.
+c|It's nice to ___ see the sea from the window.|be able to|can|could|able to//Після to → be able to.
+c|She ___ come yesterday because she was ill.|couldn't|can't|wasn't able|couldn't to//Не змогла → couldn't.
+t|Will you be ___ to finish it today?|able//Be able to.
+t|He ___ speak three languages when he was ten. (can)|could//Уміння в минулому → could.
+o|I've never been able to whistle|Я ніколи не вмів свистіти.
+o|We couldn't find a parking space|Ми не змогли знайти місце для паркування.`},
+{id:'done', l:'B2', name:'Мені зробили', en:'have something done',
+ rule:['Коли роботу для нас робить хтось інший: <b>have + річ + третя форма</b>: <b>I had my hair cut</b> (мене підстригли).','Порівняй: <b>I cut my hair</b> — я підстригся сам.','Розмовно замість have кажуть <b>get</b>: <b>get the car fixed</b>.'],
+ ex:['I had my hair cut yesterday.|Учора я підстригся в перукарні.','We need to get the roof fixed.|Нам треба полагодити дах.'],
+ q:`c|I ___ at the hairdresser's yesterday.|had my hair cut|had cut my hair|made cut my hair|have cut my hair//Have + річ + третя форма.
+c|We're going to have the kitchen ___.|painted|paint|painting|to paint//Третя форма → painted.
+c|Where did you have your car ___?|repaired|repair|to repair|repairing//Третя форма → repaired.
+c|She has her eyes ___ once a year.|tested|test|to test|testing//Третя форма → tested.
+c|How often do you ___ your windows cleaned?|have|make|do|let//Have + річ + cleaned.
+c|I need to get this document ___.|translated|translate|translating|to translate//Get + річ + третя форма.
+t|We had our photo ___ in front of the castle. (take)|taken//Take → taken.
+t|They had the contract ___ by a lawyer. (check)|checked//Третя форма → checked.
+o|I need to have my passport renewed|Мені треба поновити паспорт.
+o|She had her phone stolen on the bus|В автобусі в неї вкрали телефон.`},
+{id:'futc', l:'B2', name:'Буду саме робити, уже зроблю', en:'will be doing / will have done',
+ rule:['<b>Will be doing</b> — у той момент дія триватиме: <b>This time tomorrow I\'ll be flying</b>.','<b>Will have done</b> — до того часу вже буде зроблено: <b>I\'ll have finished by Friday</b>.','<b>By</b> тут означає «до, не пізніше ніж».'],
+ ex:["At eight I'll be having dinner.|О восьмій я саме вечерятиму.","She'll have left by then.|До того часу вона вже піде."],
+ q:`c|This time tomorrow we ___ on the beach.|will be lying|will have lain|lie|have been lying//Дія триватиме → will be lying.
+c|By Friday I ___ the report.|will have finished|will be finish|finish|have finished//До п'ятниці вже буде готово.
+c|Don't call at eight. We ___ dinner.|will be having|will have had|have had|had//О восьмій дія триватиме.
+c|By next year they ___ here for ten years.|will have lived|will live|are living|have lived//До того часу мине десять років.
+c|___ you be using the car tonight?|Will|Do|Are|Have//Will you be using…?
+c|The film will ___ by the time we get there.|have started|be start|started|has started//Will + have + третя форма.
+t|By the end of the month she will have ___ fifty pages. (write)|written//Write → written.
+t|At ten o'clock I'll be ___, so text me instead. (work)|working//Will be + -ing.
+o|We'll have moved by the summer|До літа ми вже переїдемо.
+o|What will you be doing at nine tomorrow|Що ти робитимеш завтра о дев'ятій?`},
+{id:'getused', l:'B2', name:'Звик і звикаю', en:'be used to / get used to',
+ rule:['<b>Used to do</b> — колись робив: I <b>used to smoke</b>.','<b>Be used to doing</b> — уже звик: <b>I\'m used to getting up early</b>.','<b>Get used to doing</b> — звикати. Тут to — прийменник, тому далі <b>-ing</b> або іменник.'],
+ ex:["I'm used to working at night.|Я звик працювати вночі.","You'll get used to it.|Ти до цього звикнеш."],
+ q:`c|I'm used to ___ early.|getting up|get up|got up|gets up//Be used to + -ing.
+c|She ___ living alone now.|is used to|used to|uses to|is use to//Уже звикла → is used to.
+c|It took me months to ___ the cold.|get used to|be used|used to|get use to//Звикнути → get used to.
+c|He ___ smoke, but he stopped.|used to|is used to|gets used to|was used to//Колись робив → used to + дієслово.
+c|We're slowly getting used to ___ on the left.|driving|drive|drove|driven//Get used to + -ing.
+c|___ you used to the noise now?|Are|Did|Do|Have//Чи звик → Are you used to.
+t|You'll soon get used to ___ here. (live)|living//Get used to + -ing.
+t|I'm not used to ___ spicy food. (eat)|eating//Be used to + -ing.
+o|I can't get used to this weather|Я не можу звикнути до цієї погоди.
+o|My grandma is used to living in the village|Моя бабуся звикла жити в селі.`},
+{id:'though', l:'B2', name:'Хоча і попри', en:'although / despite / however',
+ rule:['<b>Although, even though</b> (хоча) — далі ціле речення: <b>although it was late</b>.','<b>Despite, in spite of</b> (попри) — далі іменник або -ing: <b>despite the rain, despite being tired</b>.','Разом з although не ставимо but. <b>However</b> (однак) починає нове речення.'],
+ ex:['Although it was late, nobody was tired.|Хоча було пізно, ніхто не втомився.','We went out despite the rain.|Ми вийшли попри дощ.'],
+ q:`c|___ it was raining, we went for a walk.|Although|Despite|In spite|However//Далі ціле речення → although.
+c|We enjoyed the trip ___ the bad weather.|despite|although|in spite|even though//Далі іменник → despite.
+c|___ being tired, she finished the race.|Despite|Even though|However|In spite//Далі -ing → despite.
+c|He passed the exam ___ he hadn't studied much.|even though|despite|in spite of|even//Далі ціле речення → even though.
+c|The hotel was cheap. ___, it was very clean.|However|Although|Despite|Even though//Нове речення й кома → however.
+c|Although he is rich, ___ happy.|he isn't|but he isn't|however he isn't|despite he isn't//Після although — без but.
+t|In ___ of the traffic, we arrived on time.|spite//In spite of.
+t|Despite ___ the rules, he made a mistake. (know)|knowing//Despite + -ing.
+o|She smiled despite the pain|Вона усміхнулася попри біль.
+o|I went to work even though I was ill|Я пішов на роботу, хоча був хворий.`},
+{id:'ingcl', l:'B2', name:'Коротше без who і because', en:'the man sitting there',
+ rule:['<b>-ing</b> замість who is: the man <b>sitting</b> there. Третя форма, коли дію робили з предметом: the car <b>stolen</b> yesterday.','На початку речення — причина: <b>Feeling tired</b>, I went to bed. Хто робить, має бути той самий.','Одна дія вже закінчилася — <b>Having done</b>: <b>Having eaten</b>, we left.'],
+ ex:['The girl singing on the stage is my cousin.|Дівчина, що співає на сцені, — моя двоюрідна сестра.','Not knowing what to say, he smiled.|Не знаючи, що сказати, він усміхнувся.'],
+ q:`c|Do you know the woman ___ to Mark?|talking|talks|is talking|talked//Who is talking → talking.
+c|The window ___ last night has been repaired.|broken|breaking|broke|was broken//Його розбили → broken.
+c|___ tired, I went to bed early.|Feeling|Felt|Feel|I felt//Причина на початку → -ing.
+c|___ finished her work, she went home.|Having|Have|Has|Being//Спершу закінчила → Having finished.
+c|I hurt my back ___ a heavy box.|lifting|lift|lifted|to lift//Піднімаючи → lifting.
+c|Not ___ the way, we used a map.|knowing|know|knew|known//Не знаючи → Not knowing.
+t|Most of the people ___ to the party were students. (invite)|invited//Їх запросили → третя форма.
+t|There's a taxi ___ outside. (wait)|waiting//Таксі, що чекає → waiting.
+o|The road leading to the village is closed|Дорога, що веде до села, перекрита.
+o|Who is the man standing by the door|Хто той чоловік, що стоїть біля дверей?`},
+{id:'rather', l:'B2', name:'Я б краще, тобі краще', en:"I'd rather / you'd better",
+ rule:['<b>I\'d rather + дієслово</b> без to — я б краще: <b>I\'d rather stay</b>. Порівнюємо через <b>than</b>.','Хочемо чогось від іншого — минула форма: <b>I\'d rather you didn\'t smoke</b>.','<b>You\'d better</b> (had better) — наполеглива порада: <b>You\'d better hurry</b>. Заперечення: <b>better not</b>.'],
+ ex:["I'd rather walk than drive.|Я б краще пройшовся, ніж їхав.","You'd better not be late.|Краще не запізнюйся."],
+ q:`c|I'd rather ___ at home tonight.|stay|to stay|staying|stayed//Would rather + дієслово без to.
+c|You'd better ___ an umbrella.|take|to take|taking|took//Had better + дієслово без to.
+c|I'd rather walk ___ wait for the bus.|than|then|that|as//Радше … ніж → than.
+c|We'd better ___ late.|not be|don't be|not to be|not being//Had better not + дієслово.
+c|I'd rather you ___ anyone about it.|didn't tell|don't tell|not tell|won't tell//Прохання до іншого → минула форма.
+c|You ___ better see a doctor.|had|would|should|have//Had better.
+t|Would you ___ have tea or coffee?|rather//Would you rather…?
+t|You'd better ___ now, or you'll miss the train. (leave)|leave//Без to.
+o|I'd rather not talk about it|Я б краще про це не говорив.
+o|You'd better call her today|Краще подзвони їй сьогодні.`},
+{id:'the', l:'B2', name:'The з назвами місць', en:'the Alps, but Japan',
+ rule:['Без артикля: країни, міста, вулиці, озера, окремі гори: <b>Ukraine, Lviv, Lake Como, Mount Everest</b>.','З <b>the</b>: річки, моря, океани, гірські хребти, групи островів: <b>the Danube, the Black Sea, the Alps</b>.','З <b>the</b> і країни, де є Kingdom, States, Republic або множина: <b>the UK, the USA, the Netherlands</b>.'],
+ ex:['The Danube flows into the Black Sea.|Дунай впадає в Чорне море.','Have you ever been to Japan?|Ти колись був у Японії?'],
+ q:`c|We sailed down ___ Nile.|the|—|a|an//Річка → the.
+c|They live in ___ Netherlands.|the|—|a|an//Назва в множині → the.
+c|Who first climbed ___ Mount Everest?|—|the|a|an//Окрема гора → без артикля.
+c|I've never been to ___ Italy.|—|the|a|an//Країна → без артикля.
+c|She moved to ___ United States.|the|—|a|an//States → the.
+c|We spent a week in ___ Alps.|the|—|a|an//Гірський хребет → the.
+c|My cousin lives in ___ north of Spain.|the|—|a|an//The north of…
+t|Vienna stands on ___ Danube.|the//Річка → the.
+o|We went swimming in the Black Sea|Ми купалися в Чорному морі.
+o|The Canary Islands belong to Spain|Канарські острови належать Іспанії.`},
+{id:'cleft', l:'C1', name:'Саме це і є головне', en:'What I need is… / It was you who…',
+ rule:['Щоб виділити головне, починаємо з <b>What</b>: <b>What I need is a holiday</b>.','Або з <b>It is / It was … who / that</b>: <b>It was Mark who called</b> (саме Марк).','Так само: <b>All I want is…, The reason I\'m calling is that…</b>'],
+ ex:['What I love about this city is the sea.|Що я люблю в цьому місті, то це море.','It was Mark who called, not me.|Це Марк дзвонив, а не я.'],
+ q:`c|___ I need is a good night's sleep.|What|That|Which|It//Те, що мені треба → What I need.
+c|It was my brother ___ found the keys.|who|what|whom|he//Саме брат, який → who.
+c|___ in 2010 that they first met.|It was|There was|He was|What was//It was … that.
+c|What annoys me ___ the noise.|is|are|does|it is//What annoys me is…
+c|All I want ___ some peace and quiet.|is|are|it's|does//All I want is…
+c|The reason I'm calling is ___ I've lost my card.|that|what|which|for//The reason … is that…
+t|It wasn't until midnight ___ we got home.|that//It wasn't until … that.
+t|___ happened was that we ran out of petrol. (те, що)|what//What happened was that…
+o|It was you who told me about it|Саме ти мені про це розповів.
+o|What I like most is the silence|Найбільше мені подобається тиша.`},
+{id:'subj', l:'C1', name:'Час би вже. Наполягаю, щоб', en:"it's time we went / suggest that he go",
+ rule:['<b>It\'s time + минула форма</b> — давно пора: <b>It\'s time we went</b>.','Після <b>suggest, insist, demand, recommend, it\'s essential</b> + that беремо просту форму дієслова, навіть для he: <b>She insisted that he stay</b>.','<b>As if</b> + минула форма, коли насправді не так: <b>He talks as if he knew everything</b>.'],
+ ex:["It's time the children went to bed.|Дітям уже час спати.",'She suggested that he see a doctor.|Вона порадила йому піти до лікаря.'],
+ q:`c|It's time you ___ to bed.|went|will go|going|gone//It's time + минула форма.
+c|The doctor suggested that he ___ more.|rest|to rest|resting|will rest//Suggest that + проста форма.
+c|She insisted that we ___ for dinner.|stay|to stay|staying|are stay//Insist that + проста форма.
+c|It's essential that everyone ___ on time.|be|to be|being|been//Проста форма → be.
+c|He talks as if he ___ everything.|knew|know|knowing|to know//Насправді не знає → knew.
+c|It's high time they ___ the roof.|repaired|will repair|repairing|to repair//It's high time + минула форма.
+t|The teacher recommended that she ___ the course. (take)|take;should take//Проста форма без -s.
+t|It's time we ___ home. (go)|went//It's time + went.
+o|They demanded that the meeting be cancelled|Вони вимагали, щоб зустріч скасували.
+o|It's time I found a new job|Мені вже час знайти нову роботу.`},
+{id:'said', l:'C1', name:'Кажуть, що він…', en:'he is said to be',
+ rule:['Кажуть, що він багатий: <b>He is said to be rich</b> або <b>It is said that he is rich</b>.','Про минуле: <b>to have done</b>: <b>He is said to have left</b>.','Так само: <b>is believed, is thought, is expected, is known, is supposed to</b>.'],
+ ex:['She is said to be very strict.|Кажуть, що вона дуже сувора.','He is believed to have left the country.|Вважають, що він виїхав із країни.'],
+ q:`c|She is said ___ five languages.|to speak|that she speaks|speaking|speak//Is said to + дієслово.
+c|The thieves are thought ___ the country last night.|to have left|to leave|that they left|leaving//Про минуле → to have left.
+c|___ is believed that the painting is a fake.|It|There|He|What//It is believed that…
+c|The strike is expected ___ tomorrow.|to end|ending|that it ends|will end//Is expected to + дієслово.
+c|He ___ to be the best surgeon in the city.|is known|knows|known|is knowing//Відомо, що він → is known to be.
+c|You're ___ to wear a helmet here.|supposed|suppose|supposing|supposes//Be supposed to = маєш.
+t|The castle is said to ___ haunted. (be)|be//To + be.
+t|Two people are reported to have ___ injured. (be)|been//To have been.
+o|He is believed to be living abroad|Вважають, що він живе за кордоном.
+o|The film is supposed to be very good|Кажуть, що фільм дуже хороший.`}
 ];
