@@ -27,6 +27,7 @@ function endGame(text) {
   clearInterval(G.tm); Voice.stop(); document.body.classList.remove('focus'); logDay('games');
   const miss = [...G.miss], best = P().best = P().best || {}, rec = G.score != null && (best[G.id] == null || G.score > best[G.id]);
   if (rec) { best[G.id] = G.score; Store.save(); }
+  logGame(G, 0, text + (rec ? '. Це був найкращий результат.' : ''), miss);
   const id = G.id; G = null;
   app().innerHTML = `<section>${band(`<h1>${text}</h1>${rec ? '<p class="lead">Це твій найкращий результат.</p>' : ''}`)}<div class="page">${miss.length ? `<h2>Тут було важче</h2>${wordRows(miss)}` : ''}<p class="row"><button class="btn main" id="ag">Ще раз</button><a class="btn ghost" href="#/train">До вправ</a></p></div></section>`;
   $('#ag').onclick = () => startGame(id); window.scrollTo(0, 0);

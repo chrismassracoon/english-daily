@@ -21,5 +21,6 @@
   if (old || !(window.CSS && CSS.supports && CSS.supports('height', '1dvh'))) { var vh = function () { root.style.setProperty('--vh', innerHeight / 100 + 'px'); }; root.classList.add('novh'); vh(); window.addEventListener('resize', vh); }
 
   if (!old) try { new Function('var a;return a?.b??1'); } catch (e) { old = true; }
-  (old ? ['old'] : ['core', 'lesson', 'level', 'talk', 'games', 'extra', 'sync', 'app']).forEach(function (n) { var s = document.createElement('script'); s.async = false; s.src = 'js/' + n + '.js'; document.body.appendChild(s); });
+  window.OLDJS = old;
+  (old ? ['old'] : ['core', 'lesson', 'level', 'talk', 'call', 'games', 'extra', 'cabinet', 'sync', 'app']).forEach(function (n) { var s = document.createElement('script'); s.async = false; s.src = 'js/' + n + '.js'; document.body.appendChild(s); });
 })();

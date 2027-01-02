@@ -20,13 +20,14 @@ function others(w, n, field) {
 /* ---------- рушій вправ ---------- */
 let S = null;
 function runSession(o) { // o: title, tasks, end(S), back
-  S = {good: 0, bad: 0, i: 0, rated: {}, missed: [], seen: [], ...o};
+  S = {good: 0, bad: 0, i: 0, rated: {}, missed: [], seen: [], wrong: [], sents: [], said: '', t0: Date.now(), ...o};
   Voice.stop(); showTask();
   setTimeout(() => Voice.preload(o.tasks.flatMap(t => { const w = t.id && wordOf(t.id); return w ? [w.en, w.ex ? stripB(w.ex) : w.en] : t.r?.say ? [t.r.say] : t.k === 'text' ? [rawSents(t.r.text)] : t.k === 'echo' ? [t.s] : []; })), 300); // щоб звук починався без затримки
 }
 function showTask() {
   const t = S.tasks[S.i];
-  if (!t) { const s = S; S = null; Voice.stop(); s.end(s); return; }
+  if (!t) { const s = S; S = null; Voice.stop(); logSession(s); s.end(s); return; }
+  S.said = '';
   document.body.classList.add('focus');
   const N = S.tasks.length, st = S.tasks.map((x, i) => x.again ? 'Ще раз' : x.st || '').map((x, i, a) => x && x !== a[i - 1] ? i : -1).filter(i => i > 0), sn = t.again ? 'Ще раз' : t.st;
   app().innerHTML = `<section class="run"><header class="runbar"><button class="icon" data-act="quit" aria-label="Вийти">${ICON.close}</button>
@@ -47,6 +48,7 @@ function grade(t, res) {
   good ? S.good++ : S.bad++;
   if (t.id && t.rate && !S.rated[t.id]) { S.rated[t.id] = 1; SRS.answer(t.id, good, res.good === 'soft'); }
   if (!good) {
+    if (!t.again && res.right) S.wrong.push({q: t.id && wordOf(t.id) ? wordOf(t.id).uk : '', v: S.said, a: res.right});
     if (t.id && !S.missed.includes(t.id)) S.missed.push(t.id);
     if (!t.again && t.k !== 'compose') S.tasks.push({...t, again: 1, rate: 0});
   }
@@ -64,7 +66,7 @@ const optList = (o, html) => `<div class="opts">${o.map((x, i) => `<button class
 function choose(box, o, right, done) {
   box.querySelectorAll('.opt').forEach(b => b.onclick = () => {
     if (box.dataset.done) return; box.dataset.done = 1;
-    const v = o[+b.dataset.i], ok = v === right;
+    const v = o[+b.dataset.i], ok = v === right; if (S) S.said = v;
     b.classList.add(ok ? 'ok' : 'no');
     box.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (o[+x.dataset.i] === right) x.classList.add('ok'); });
     done(ok, v);
@@ -186,7 +188,7 @@ const TASK = {
       if (!usesWord(v, w)) { m.innerHTML = `Не бачу тут слова <b lang="en">${esc(w.en)}</b>. Воно може стояти в іншій формі.`; return; }
       btn.disabled = true; $('#in').readOnly = true;
       let html = '', ai = null, bad = lint(v), good = !bad.length;
-      if (AI.key()) {
+      if (AI.on()) {
         btn.textContent = 'Перевіряю…';
         try {
           const r = await AI.ask('You check one English sentence written by a Ukrainian learner. Reply ONLY with JSON {"ok":boolean,"better":string,"why":string}. "better" is the minimally corrected natural sentence, "why" is one short explanation in Ukrainian. If the sentence is correct, ok=true, better = same sentence, why = short praise or a small nuance in Ukrainian.', [{me: 1, t: `Word to use: ${w.en}\nSentence: ${v}`}], true);
@@ -197,7 +199,7 @@ const TASK = {
       if (!S || S.tasks[S.i] !== t) return;
       if (!html || html.includes('простішим')) html += bad.length ? (better(v) ? `<p>Краще так: ${en(better(v))}</p>` : '') + bad.map(b => `<p>«<span lang="en">${esc(b.bit)}</span>»: ${esc(b.msg)}</p>`).join('') : `<p class="why">Типових помилок не видно. Порівняй зі зразком.</p>`;
       if (w.ex) html += `<p>Зразок: ${en(stripB(w.ex))}</p>`;
-      logDay('wrote'); if (!good) { if (ai) Errs.ai([{was: v, better: ai.better, why: ai.why}]); else Errs.text(v); }
+      logDay('wrote'); S.sents.push([v, good ? '' : String((ai ? ai.better : better(v)) || '')]); if (!good) { if (ai) Errs.ai([{was: v, better: ai.better, why: ai.why}]); else Errs.text(v); }
       grade(t, {good: true, msg: good ? 'Добре' : 'Є що поправити', extra: html, say: 0});
     });
     $('#in').focus({preventScroll: true});
@@ -212,7 +214,7 @@ const TASK = {
     const qs = $('#qs'), ask = () => {
       const q = splitQ(r.q[i]), o = shuffle(q.o), d = document.createElement('div'); d.className = 'q';
       d.innerHTML = `<h3>${/[а-яіїєґ]/i.test(q.q) ? esc(q.q) : en(q.q)}</h3>` + optList(o, x => /[а-яіїєґ]/i.test(x) ? esc(x) : en(x)); qs.append(d);
-      choose(d, o, q.a, good => { if (good) ok++; i++;
+      choose(d, o, q.a, (good, v) => { if (good) ok++; else S.wrong.push({q: q.q, v, a: q.a}); i++;
         if (i < r.q.length) { ask(); } else { P().done[r.id] = dayKey(); logDay(aud ? 'listen' : 'read'); S.good += ok; S.bad += r.q.length - ok;
           footBtn(foot, 'Далі', nextTask); foot.insertAdjacentHTML('afterbegin', `<div class="verdict"><b>${ok} з ${r.q.length}</b></div>`); foot.classList.add(ok === r.q.length ? 'ok' : 'mixed'); } });
     };
@@ -229,14 +231,14 @@ const TASK = {
       btn.disabled = true; btn.textContent = 'Перевіряю…'; $('#out').innerHTML = await reviewText(v);
       if (!S || S.tasks[S.i] !== t) return;
       if (t.sample) $('#out').insertAdjacentHTML('beforeend', `<details class="script" open><summary>Приклад</summary><p>${en(t.sample)}</p></details>`);
-      logDay('wrote'); S.good++;
+      logDay('wrote'); S.good = Math.max(S.good, 1); S.text = {t: t.task, v, ...(reviewText.ai ? {ai: reviewText.ai} : {})};
       foot.innerHTML = '<button class="btn ghost" id="re">Переписати</button><button class="btn main" id="go">Готово</button>';
       $('#re').onclick = () => showTask(); $('#go').onclick = nextTask; $('#out').scrollIntoView({behavior: 'smooth', block: 'start'});
     });
   }
 };
 function typed(box, foot, check, t) {
-  const inp = $('#in'), go = () => { const v = inp.value.trim(); if (!v || box.dataset.done) return; box.dataset.done = 1; inp.readOnly = true; const r = check(v); inp.classList.add(r.good ? 'ok' : 'no'); grade(t, r); };
+  const inp = $('#in'), go = () => { const v = inp.value.trim(); if (!v || box.dataset.done) return; box.dataset.done = 1; inp.readOnly = true; S.said = v; const r = check(v); inp.classList.add(r.good ? 'ok' : 'no'); grade(t, r); };
   const btn = footBtn(foot, 'Перевірити', go, true);
   foot.insertAdjacentHTML('afterbegin', '<button class="link" id="dunno">Не знаю</button>');
   $('#dunno').onclick = () => { if (!box.dataset.done) { box.dataset.done = 1; grade(t, {...check('~'), good: false, msg: 'Нічого, зараз запам’ятаємо'}); } };
@@ -249,11 +251,12 @@ function usesWord(text, w) {
   return w.en.toLowerCase().split(' ').filter(x => !['be', "one's", 'the', 'a', 'to', 'you', "it's"].includes(x)).every(x => set.has(x) || lemmas(x).some(l => set.has(l)));
 }
 async function reviewText(v) {
+  reviewText.ai = null;
   const a = analyse(v); let html = '';
   if (a.known < 0.5) return '<p class="note">Це не схоже на англійський текст, тож перевірити його не вийде.</p>';
-  if (AI.key()) {
+  if (AI.on()) {
     try {
-      const r = await AI.ask('You are a kind English teacher for a Ukrainian learner. Check the text. Reply ONLY with JSON {"level":"A1|A2|B1|B2|C1","summary":string,"errors":[{"was":string,"better":string,"why":string}],"tip":string}. summary, why and tip are in simple Ukrainian, 1-2 sentences each. "was" is an exact short fragment. Give at most 6 most important errors; never invent errors.', [{me: 1, t: v}], true); Errs.ai(r.errors);
+      const r = await AI.ask('You are a kind English teacher for a Ukrainian learner. Check the text. Reply ONLY with JSON {"level":"A1|A2|B1|B2|C1","summary":string,"errors":[{"was":string,"better":string,"why":string}],"tip":string}. summary, why and tip are in simple Ukrainian, 1-2 sentences each. "was" is an exact short fragment. Give at most 6 most important errors; never invent errors.', [{me: 1, t: v}], true); Errs.ai(r.errors); reviewText.ai = {summary: String(r.summary || ''), errors: (Array.isArray(r.errors) ? r.errors : []).slice(0, 6), tip: String(r.tip || '')};
       return `<div class="report"><p>${esc(r.summary)}</p>${errList(r.errors)}<p class="why">${esc(r.tip || '')}</p></div>`;
     } catch (e) { html = `<p class="note">${AI.why(e)}</p>`; }
   }
@@ -264,7 +267,7 @@ async function reviewText(v) {
   if (a.n < 40) tips.push('Можна розгорнути думку: додай приклад або причину.');
   return html + `<div class="report"><p>${plural(a.n, 'слово', 'слова', 'слів')}, ${plural(a.sents, 'речення', 'речення', 'речень')}. ${a.errs.length ? 'Ось що варто поправити:' : 'Типових помилок не видно.'}</p>
     <ul class="errs">${a.errs.map(e => `<li><del lang="en">${esc(e.bit)}</del><p>${esc(e.msg)}</p></li>`).join('')}</ul>${better(v) ? `<p class="why">З виправленнями:</p><p>${en(better(v))}</p>` : ''}${tips.map(x => `<p class="why">${x}</p>`).join('')}
-    ${AI.key() ? '' : '<p class="hint">Тут перевіряються лише типові помилки. Повний розбір тексту дає живий ШІ: його можна ввімкнути в налаштуваннях.</p>'}</div>`;
+    ${AI.on() ? '' : '<p class="hint">Тут перевіряються лише типові помилки. Повний розбір тексту дає живий ШІ: його можна ввімкнути в налаштуваннях.</p>'}</div>`;
 }
 const errList = l => `<ul class="errs">${(Array.isArray(l) ? l : []).slice(0, 8).map(e => `<li><del lang="en">${esc(e.was)}</del><ins>${en(e.better || '')}</ins><p>${esc(e.why)}</p></li>`).join('')}</ul>`;
 
@@ -295,6 +298,9 @@ function grammarTasks(id, n = 4) {
       r.due = addDays(dayKey(), [1, 3, 7, 16, 35, 75, 120][r.s]); if (r.s >= 2) P().weak = P().weak.filter(x => x !== id); Store.save(); }
   }}))];
 }
+function mixTasks(l, n = 12) { // по одній вправі з різних тем рівня
+  return shuffle(GR.filter(g => g.l === l)).slice(0, n).map(g => { const q = pick(g.q); return {k: 'gram', g: g.id, q, onGrade(good) { if (!this.again && !good) Errs.add({t: 'g', g: g.id, s: q.s, v: this.said || ''}); }}; });
+}
 function dayPlan() {
   const p = P(), today = p.days[dayKey()] || {};
   const due = SRS.due().slice(0, 18), left = Math.max(0, p.set.news - (today.news || 0));
@@ -324,7 +330,7 @@ function startDay() {
   const tasks = dailyTasks();
   if (!tasks.length) return;
   const t0 = Date.now();
-  runSession({title: 'Заняття', tasks, end(s) {
+  runSession({title: 'Заняття', log: ['lesson'], tasks, end(s) {
     logDay('lesson'); logDay('mins', Math.max(1, Math.round((Date.now() - t0) / 6e4)));
     endScreen(s, 'Заняття завершено');
   }});

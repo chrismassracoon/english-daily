@@ -65,7 +65,7 @@ function errsScreen() {
   const row = ([id, e]) => { const v = Errs.view(e); return `<li>${v.word ? `<p>${en(v.word)} ${spk(v.word)}</p>` : ''}${v.was ? `<p><span class="was" ${v.word ? '' : 'lang="en"'}>${esc(v.was)}</span></p>` : ''}<p class="now2">${v.word ? esc(v.ok) : en(v.ok) + ' ' + spk(v.ok)}</p>${v.why ? `<p class="why">${v.why}</p>` : ''}<p class="tag"><span class="steps" role="img" aria-label="${e.n} з 3">${[0, 1, 2].map(i => `<i class="${i < e.n ? 'f' : ''}"></i>`).join('')}</span>${e.due <= dayKey() ? 'можна повторити' : when({due: e.due})}</p></li>`; };
   app().innerHTML = `<section>${band(`<h1>Мої помилки</h1><p class="lead">${open.length ? 'Сюди потрапляє все, де була помилка: з тесту, вправ, твоїх речень і розмов. Три правильні відповіді в різні дні, і помилку виправлено.' : 'Поки що тут порожньо. Помилки з тесту, вправ і розмов збиратимуться самі.'}</p>${due.length ? `<p class="row"><button class="btn start" id="eg">Повторити ${Math.min(due.length, 12)}</button></p>` : open.length ? '<p class="row">На сьогодні все повторено.</p>' : ''}`)}
     <div class="page">${done ? `<p class="lead good">Уже виправлено: ${done}</p>` : ''}${open.length ? `<ul class="elist">${open.sort((a, b) => a[1].due < b[1].due ? -1 : 1).slice(0, 60).map(row).join('')}</ul>` : '<p class="row"><a class="btn main" href="#/today">На головну</a></p>'}</div></section>`;
-  if ($('#eg')) $('#eg').onclick = () => runSession({tasks: Errs.tasks(12), end: s => endScreen(s, 'Помилки повторено')});
+  if ($('#eg')) $('#eg').onclick = () => runSession({log: ['errors'], tasks: Errs.tasks(12), end: s => endScreen(s, 'Помилки повторено')});
 }
 
 /* ---------- свій текст ---------- */
@@ -105,18 +105,18 @@ function mytextScreen(id) {
   const W = textWords(t.text).slice(0, 60), ss = rawSents(t.text), blank = W.filter(x => !x.uk).length;
   let n = 0, k = 0; const paras = t.text.split(/\n+/).filter(x => x.trim()).map(p => { const h = sentHtml(p, k); k += rawSents(p).length; return `<p>${h}</p>`; }).join('');
   app().innerHTML = `<section>${band(`<h1 lang="en">${esc(t.title)}</h1><p class="lead">${W.length ? `Незнайомих слів: ${W.length}. Познач ті, які хочеш вивчити.` : 'Незнайомих слів тут не знайшлося.'}</p>`)}
-    <div class="page">${W.length ? `<h2>Слова з тексту</h2><ul class="pick">${W.map((x, i) => `<li><input type="checkbox" id="p${i}" ${x.uk && n++ < 8 ? 'checked' : ''}><label for="p${i}" lang="en">${esc(x.w)}</label>${x.id ? `<span class="uk">${esc(x.uk)}</span>` : `<input class="field" id="u${i}" value="${esc(x.uk)}" placeholder="впиши переклад" aria-label="Переклад слова ${esc(x.w)}">`}</li>`).join('')}</ul>${blank && AI.key() ? '<p class="row"><button class="btn small" id="tai">Перекласти решту через ШІ</button></p>' : ''}` : ''}
+    <div class="page">${W.length ? `<h2>Слова з тексту</h2><ul class="pick">${W.map((x, i) => `<li><input type="checkbox" id="p${i}" ${x.uk && n++ < 8 ? 'checked' : ''}><label for="p${i}" lang="en">${esc(x.w)}</label>${x.id ? `<span class="uk">${esc(x.uk)}</span>` : `<input class="field" id="u${i}" value="${esc(x.uk)}" placeholder="впиши переклад" aria-label="Переклад слова ${esc(x.w)}">`}</li>`).join('')}</ul>${blank && AI.on() ? '<p class="row"><button class="btn small" id="tai">Перекласти решту через ШІ</button></p>' : ''}` : ''}
     <p class="row">${W.length ? '<button class="btn main" id="tl">Вчити позначені</button>' : ''}<button class="btn ${W.length ? 'ghost' : 'main'}" id="tx">Вправи з тексту</button></p>
     <h2>Текст</h2><p class="row"><button class="btn small" id="ts">${ICON.sound} Слухати</button></p><article class="read" id="tb">${paras}</article>
     <p class="row"><a class="btn ghost" href="#/mytext">Інший текст</a><button class="btn ghost" id="td">Видалити цей текст</button></p></div></section>`;
   $('#ts').onclick = e => readAloud(ss, e.currentTarget, $('#tb'));
   $('#td').onclick = () => confirmBox('Видалити цей текст? Слова, які ти вже вчиш, залишаться.', 'Видалити', () => { P().texts = T.filter(x => x !== t); Store.save(); location.hash = '#/mytext'; });
-  $('#tx').onclick = () => { const x = textTasks(t.text, W); x.length ? runSession({tasks: x, end: s => endScreen(s, 'Вправи з тексту пройдено')}) : toast('Текст закороткий для вправ.'); };
+  $('#tx').onclick = () => { const x = textTasks(t.text, W); x.length ? runSession({log: ['mytext', t.title], tasks: x, end: s => endScreen(s, 'Вправи з тексту пройдено')}) : toast('Текст закороткий для вправ.'); };
   if ($('#tl')) $('#tl').onclick = () => {
     const ids = []; let miss = 0;
     W.forEach((x, i) => { if (!$('#p' + i).checked) return; if (x.id) { SRS.add(x.id); ids.push(x.id); return; } const u = $('#u' + i).value.trim(); if (!u) { miss++; return; } const r = addOwn(x.w, u, x.s.length < 200 ? x.s.replace(new RegExp('\\b' + x.raw + '\\b'), '[' + x.raw + ']') : '', '', true); if (r) ids.push(r); });
     Store.save(); if (!ids.length) return toast(miss ? 'Впиши переклад біля позначених слів.' : 'Познач хоча б одне слово.');
-    const a = ids.slice(0, 10); runSession({tasks: [...a.map(id => ({k: 'intro', id})), ...shuffle(a).map(id => ({k: 'en-uk', id})), ...shuffle(a).map(id => ({k: 'gap', id}))], end: s => endScreen(s, 'Слова з тексту додано')});
+    const a = ids.slice(0, 10); runSession({log: ['mytext', t.title], tasks: [...a.map(id => ({k: 'intro', id})), ...shuffle(a).map(id => ({k: 'en-uk', id})), ...shuffle(a).map(id => ({k: 'gap', id}))], end: s => endScreen(s, 'Слова з тексту додано')});
   };
   if ($('#tai')) $('#tai').onclick = async e => { const b = e.currentTarget, L = W.map((x, i) => ({x, i})).filter(({i}) => $('#u' + i) && !$('#u' + i).value); b.disabled = true; b.textContent = 'Перекладаю…';
     try { const r = await AI.ask('Translate each English word as used in its sentence into Ukrainian (1-3 words, dictionary form). Reply ONLY with a JSON object {"word":"translation"}.', [{me: 1, t: L.map(({x}) => `${x.w}: ${x.s.slice(0, 160)}`).join('\n')}], true); for (const {x, i} of L) if (r[x.w] && $('#u' + i)) $('#u' + i).value = String(r[x.w]).slice(0, 60); b.remove(); } catch (x) { toast(AI.why(x)); b.disabled = false; b.textContent = 'Перекласти решту через ШІ'; } };
@@ -140,7 +140,7 @@ function recDrop() { recStop(); if (Rec?.url) URL.revokeObjectURL(Rec.url); if (
 function startRepeat() {
   const li = Math.max(0, LV.indexOf((P().level || 'A2').slice(0, 2))), ok = w => w && w.ex && w.exuk && stripB(w.ex).split(' ').length <= 12;
   const mine = shuffle(Object.keys(P().cards).map(wordOf).filter(ok)), more = shuffle(WORDS.filter(w => ok(w) && LV.indexOf(w.l) <= li && LV.indexOf(w.l) >= li - 1 && !P().cards[w.id]));
-  runSession({tasks: [...mine.slice(0, 6), ...more].slice(0, 8).map(w => ({k: 'echo', s: stripB(w.ex), uk: w.exuk})), end: s => { recDrop(); logDay('spoke', 1); endScreen(s, 'Гарно поговорили'); }});
+  runSession({log: ['repeat'], tasks: [...mine.slice(0, 6), ...more].slice(0, 8).map(w => ({k: 'echo', s: stripB(w.ex), uk: w.exuk})), end: s => { recDrop(); logDay('spoke', 1); endScreen(s, 'Гарно поговорили'); }});
 }
 TASK.echo = function (box, foot, t) {
   recDrop(); const can = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);

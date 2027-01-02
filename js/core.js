@@ -77,7 +77,7 @@ const SRS = {
     } else {
       c.bad++; c.run = 0; c.s = Math.max(0, c.s - 2); c.due = addDays(dayKey(), 1);
     }
-    c.last = dayKey();
+    c.last = dayKey(); if (c.s >= 4 && !c.got) c.got = c.last; // день, коли слово запам'яталося
     Store.save();
     return c;
   },
@@ -248,7 +248,7 @@ const LINT = [
   [/\b(more|bigger|smaller|cheaper|better|worse|faster|older|younger|taller|colder|hotter|warmer|longer|shorter|easier|harder|higher) then\b/i, '«Ніж» у порівнянні — than, а then — «потім».'],
   [/\bi very (like|love|want)\b/i, '«Дуже люблю»: I really like або I like it very much.'],
   [/\bhow much (people|friends|books|days|hours|times|children|brothers|sisters|languages|countries|cats|dogs)\b/i, 'Те, що можна порахувати: how many.'],
-  [/\bhow (much|many) it (cost|costs|is)\b/i, 'У запитанні: How much does it cost? / How much is it?'],
+  [/^\W*how (much|many) it (cost|costs|is)\b/i, 'У запитанні: How much does it cost? / How much is it?'],
   [/\b(yesterday|last (?:week|month|year|night|summer|weekend)),? (i|we|they|he|she|you) (go|see|buy|eat|have|is|are|am|make|come|get|meet|work|play|watch|visit)\b/i, 'Минуле потребує минулої форми: yesterday I went, we saw.'],
   [/\b(i|we|they|he|she|you) (go|see|buy|eat|make|come|meet|watch|visit|play) [^.!?]{0,40}\b(yesterday|last (?:week|month|year|night|summer|weekend)|ago)\b/i, 'Минуле потребує минулої форми: we went yesterday.'],
   [/\b(i|we|they|you|he|she) (have|has) (?:\w+ )?(been|seen|done|gone|bought|visited|made|met|eaten|watched)\b[^.!?]{0,40}\b(yesterday|last (?:week|month|year|night)|\w+ (?:days?|weeks?|months?|years?) ago)\b/i, 'Із точним часом у минулому вживаємо Past Simple: I saw it yesterday.'],
@@ -336,19 +336,52 @@ function analyse(text) {
 }
 
 /* ---------- живий ШІ (Google Gemini, ключ користувача) ---------- */
-const AI = {
-  base: 'https://generativelanguage.googleapis.com/v1beta/models/',   // сюди можна підставити свій сервер
+const AIOK = 'english-app-ai-ok';
+const limit = (url, o, ms) => { if (!window.AbortController) return fetch(url, o); const a = new AbortController(), t = setTimeout(() => a.abort(), ms); return fetch(url, {...o, signal: a.signal}).then(r => { clearTimeout(t); return r; }, e => { clearTimeout(t); throw e; }); };
+const AI = { // шляхи до ШІ по черзі: власний ключ, спільний Gemini через Firebase, запасний сервер (DATA.aiServer, напр. для Claude)
+  base: 'https://generativelanguage.googleapis.com/v1beta/models/',
   models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'],
   key() { try { return localStorage.getItem(AIKEY) || ''; } catch (_) { return ''; } },
   setKey(k) { try { k ? localStorage.setItem(AIKEY, k.trim()) : localStorage.removeItem(AIKEY); } catch (_) {} },
-  async ask(system, turns, json) {
-    let last = 'net';
-    for (const m of this.models) {
-      let r;
+  shared: () => !!(DATA.cloud && DATA.cloud.captcha), // спільний ШІ налаштовано
+  ok() { try { return localStorage.getItem(AIOK); } catch (_) { return null; } }, // згода людини: '1', '0' або ще не питали
+  setOk(v) { try { localStorage.setItem(AIOK, v ? '1' : '0'); } catch (_) {} },
+  on() { return !!this.key() || (this.shared() && this.ok() === '1'); },
+  asks() { return !this.key() && this.shared() && this.ok() == null; },
+  voices: ['gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview'], dry: {}, // голос моделі для дзвінків
+  async routes(models = this.models) {
+    const R = [], j = {'Content-Type': 'application/json'};
+    if (this.key()) { const h = {...j, 'x-goog-api-key': this.key()}; models.forEach(m => R.push({own: 1, url: this.base + m + ':generateContent', h})); }
+    if (this.shared() && this.ok() === '1') {
+      try { const h = {...j, ...await Cloud.aiHead()}; models.slice(0, 3).forEach(m => R.push({url: `https://firebasevertexai.googleapis.com/v1beta/projects/${DATA.cloud.projectId}/models/${m}:generateContent`, h})); } catch (e) { if (!R.length && !DATA.aiServer) throw new Error('net'); }
+      if (DATA.aiServer) R.push({url: DATA.aiServer, h: j});
+    }
+    return R;
+  },
+  async speak(text, voice, onPcm, alive) { // озвучує голосом моделі, звук віддає шматками, щойно вони приходять
+    const body = JSON.stringify({contents: [{role: 'user', parts: [{text: 'Say in a warm, clear voice, a little slower than usual: ' + text}]}], generationConfig: {responseModalities: ['AUDIO'], speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}}});
+    for (const x of await this.routes(this.voices)) {
+      if (!/models/.test(x.url) || this.dry[x.url] > Date.now()) continue; let n = 0;
       try {
-        r = await fetch(this.base + m + ':generateContent', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-goog-api-key': this.key()},
-          body: JSON.stringify({system_instruction: {parts: [{text: system}]}, contents: turns.map(t => ({role: t.me ? 'user' : 'model', parts: [{text: t.t}]})), generationConfig: json ? {responseMimeType: 'application/json'} : {}})});
-      } catch (e) { throw new Error('net'); }
+        const r = await limit(x.url.replace(':generateContent', ':streamGenerateContent?alt=sse'), {method: 'POST', headers: x.h, body}, 9000);
+        if (!r.ok) { this.dry[x.url] = Date.now() + (r.status === 429 ? 6e5 : 6e4); continue; }
+        const rd = r.body.getReader(), dc = new TextDecoder(); let b = '', odd = null;
+        for (;;) {
+          const z = await Promise.race([rd.read(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 9000))]); if (!alive()) return rd.cancel().catch(() => {}); if (z.done) break; b += dc.decode(z.value, {stream: true}); const L = b.split('\n'); b = L.pop();
+          for (const l of L) { if (l.indexOf('data:') !== 0) continue; for (const p of JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || []) if (p.inlineData) {
+            const s = atob(p.inlineData.data), k = odd == null ? 0 : 1, u = new Uint8Array(s.length + k); if (k) u[0] = odd; for (let i = 0; i < s.length; i++) u[i + k] = s.charCodeAt(i); odd = u.length % 2 ? u[u.length - 1] : null; if (u.length > 1) { onPcm(u); n++; } } }
+        }
+        if (n) return;
+      } catch (e) { this.dry[x.url] = Date.now() + 6e4; if (n) throw e; }
+    }
+    throw new Error('voice');
+  },
+  async ask(system, turns, json) {
+    let last = 'net', skip = 0;
+    const body = JSON.stringify({systemInstruction: {role: 'system', parts: [{text: system}]}, contents: turns.map(t => ({role: t.me ? 'user' : 'model', parts: t.wav ? [{inlineData: {mimeType: 'audio/wav', data: t.wav}}] : [{text: t.t}]})), generationConfig: json ? {responseMimeType: 'application/json'} : {}});
+    for (const x of await this.routes()) {
+      if (skip && x.own) continue; let r;
+      try { r = await limit(x.url, {method: 'POST', headers: x.h, body}, 30000); } catch (e) { last = 'net'; continue; }
       if (r.ok) {
         const d = await r.json(), txt = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
         if (!txt) { last = 'empty'; continue; }
@@ -356,12 +389,12 @@ const AI = {
         try { return JSON.parse(txt.replace(/^```(?:json)?|```$/g, '').trim()); } catch (e) { last = 'empty'; continue; }
       }
       last = r.status;
-      if (r.status === 400 || r.status === 401 || r.status === 403) break; // ключ не підходить — інші моделі не допоможуть
+      if (x.own && (r.status === 400 || r.status === 401 || r.status === 403)) skip = 1; // ключ не підходить — інші моделі з ним не допоможуть
     }
     throw new Error(String(last));
   },
   why(e) {
     const c = e.message;
-    return c === 'net' ? 'Немає зв’язку з Google. Перевір інтернет.' : c === '429' ? 'Безкоштовний ліміт на зараз вичерпано. Спробуй трохи пізніше.' : /^(400|401|403)$/.test(c) ? 'Google не прийняв ключ. Перевір його в налаштуваннях (новий ключ починає діяти приблизно за хвилину).' : 'Живий ШІ зараз не відповідає. Спробуй ще раз за хвилину.';
+    return c === 'net' ? 'Немає зв’язку з Google. Перевір інтернет.' : c === '429' ? 'Безкоштовний ліміт на зараз вичерпано. Спробуй трохи пізніше.' : this.key() && /^(400|401|403)$/.test(c) ? 'Google не прийняв ключ. Перевір його в налаштуваннях (новий ключ починає діяти приблизно за хвилину).' : 'Живий ШІ зараз не відповідає. Спробуй ще раз за хвилину.';
   }
 };

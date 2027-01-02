@@ -121,7 +121,7 @@ function essayStep(box, foot, save) {
   $('#dk').onclick = () => { d.essay = ''; save(0, ''); };
   $('#go').onclick = async () => {
     const v = inp.value.trim(); if (v.split(/\s+/).length < 8) { $('#cnt').textContent = 'Напиши хоча б два-три речення або натисни «Пропустити».'; return; }
-    if (AI.key()) { $('#go').disabled = true; $('#go').textContent = 'Перевіряю…';
+    if (AI.on()) { $('#go').disabled = true; $('#go').textContent = 'Перевіряю…';
       try { const r = await AI.ask('You assess the CEFR level of a short English text by a Ukrainian learner. Judge grammar range, accuracy, vocabulary and coherence strictly. Reply ONLY with JSON {"level":"A1|A2|B1|B2|C1","summary":string,"errors":[{"was":string,"better":string,"why":string}]}. summary and why are in simple Ukrainian. At most 6 real errors.', [{me: 1, t: v}], true);
         if (LV.includes(r.level)) d.ai = {level: r.level, summary: String(r.summary || ''), errors: (r.errors || []).slice(0, 6)}; } catch (e) { toast(AI.why(e)); } }
     save(1, v);
@@ -150,11 +150,11 @@ function finishTest() {
   let sum = 0, wt = 0; for (const s of SECS) if (th[s] != null) { sum += th[s] * SKW[s]; wt += SKW[s]; }
   const all = wt ? sum / wt : 1;
   const level = bandOf(all), li = LV.indexOf(level.slice(0, 2));
-  p.level = level; p.skills = th; p.theta = all;
+  p.level = level; p.lvOwn = 0; p.lvAt = Date.now(); p.skills = th; p.theta = all;
   p.weak = GR.filter(g => weak[g.id] && LV.indexOf(g.l) <= li + 1).map(g => g.id);
   p.tests.push({day: dayKey(), level, all: Math.round(all * 100) / 100, th});
   p.last = {ans: d.ans, ai: d.ai || null, skip: d.skip}; Errs.all(); Errs.fromTest(p.last);
-  p.draft = null; Store.save();
+  p.draft = null; Store.save(); Log.add('test', {x: {level, all: Math.round(all * 100) / 100, th, ...p.last}});
   document.body.classList.remove('focus'); location.replace('#/level');
   if (location.hash === '#/level') route();
 }
@@ -167,12 +167,13 @@ const SKC = {g: 'g', v: 'v', r: 'r1', l: 'l', w: 'w'};
 const lines = (th, bare) => (bare ? '' : `<div class="ax" aria-hidden="true"><span></span><div>${LV.map(l => `<span>${l}</span>`).join('')}</div><span></span></div>`) + SECS.map(s => `<div class="ln" style="--c:var(--${SKC[s]})"><span>${SKILL[s]}</span>${th[s] == null ? '<span class="muted">не перевірено</span>' : `<div><u style="width:${Math.max(3, Math.min(100, (th[s] - 1) * 20))}%"></u></div><b>${bandOf(th[s])}</b>`}</div>`).join('');
 const CAN = {A1: 'Розумієш прості фрази про себе, дім і покупки.', A2: 'Даєш собі раду в простих щоденних ситуаціях і можеш розповісти про минуле.', B1: 'Розумієш головне в розмовах і текстах на знайомі теми, можеш пояснити свою думку.', B2: 'Вільно стежиш за складнішими текстами й розмовами, можеш сперечатися й обґрунтовувати.', C1: 'Розумієш складні тексти й натяки, точно добираєш слова.'};
 function levelScreen() {
-  const p = P(); if (!p.skills) return welcome();
+  const p = P(); if (!p.skills) return location.replace('#/me');
+  const lv = (p.tests[p.tests.length - 1] || p).level || p.level;
   const have = SECS.filter(s => p.skills[s] != null).sort((a, b) => p.skills[b] - p.skills[a]), top = have[0], low = have.slice(-1)[0];
   const spread = have.length > 1 ? p.skills[top] - p.skills[low] : 0;
   const q = grammarQueue().slice(0, 4), wrong = TW.filter(w => p.last && w.key in p.last.ans && !p.last.ans[w.key].ok);
   const ess = p.last?.ans.essay?.v, ea = ess && lint(ess);
-  app().innerHTML = `<section>${band(`<p class="tag">Твій приблизний рівень</p><h1 class="level">${p.level}</h1><p class="lead">${CAN[p.level.slice(0, 2)]}</p>`)}<div class="page">${ruler(p.skills, p.theta)}
+  app().innerHTML = `<section>${band(`<p class="tag">Твій приблизний рівень</p><h1 class="level">${lv}</h1><p class="lead">${CAN[lv.slice(0, 2)]}</p><p class="row"><button class="btn small" data-act="set-level">Змінити рівень</button></p>${p.level !== lv ? `<p class="hint">Для занять вибрано рівень ${p.level}.</p>` : ""}`)}<div class="page">${ruler(p.skills, p.theta)}
     <p class="hint">Похибка — приблизно пів рівня. Це орієнтир для програми, а не офіційний іспит.</p>
     <h2>Що підтягнути</h2><p>${spread > 0.4 ? `Найсильніше зараз: <b>${SKILL[top].toLowerCase()}</b>. Найбільше уваги потребує <b>${SKILL[low].toLowerCase()}</b>.` : 'Усі навички приблизно на одному рівні, тож розвиватимемо їх разом.'}</p>
     ${p.weak.length ? `<ul class="plain">${p.weak.slice(0, 6).map(id => `<li><a href="#/gram/${id}">${GRID[id].name}</a> <span class="en muted" lang="en">${GRID[id].en}</span></li>`).join('')}</ul>` : ''}
