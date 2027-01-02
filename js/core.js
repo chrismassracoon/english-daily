@@ -360,6 +360,19 @@ const AI = { // шляхи до ШІ по черзі: власний ключ, �
   },
   async speak(text, voice, onPcm, alive) { // озвучує голосом моделі, звук віддає шматками, щойно вони приходять. Вказівок «говори повільно» не додавати: модель читає їх уголос. Безкоштовно 10 озвучень на день на модель
     const body = JSON.stringify({contents: [{role: 'user', parts: [{text}]}], generationConfig: {responseModalities: ['AUDIO'], speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}}});
+    const cf = DATA.voiceServer; // спершу Cloudflare (cloudflare/voice.js), потім Gemini
+    if (cf && this.shared() && !(this.dry[cf] > Date.now())) { let n = 0;
+      try {
+        const h = await Cloud.aiHead(), r = await limit(cf, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Firebase-AppCheck': h['X-Firebase-AppCheck']}, body: JSON.stringify({text: text.slice(0, 400), voice: voice === 'Puck' ? 'helios' : 'athena'})}, 9000);
+        if (!r.ok) { this.dry[cf] = Date.now() + (r.status === 429 ? 18e5 : 6e4); throw new Error('cf'); }
+        const rd = r.body.getReader(); let odd = null;
+        for (;;) {
+          const z = await Promise.race([rd.read(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 9000))]); if (!alive()) return rd.cancel().catch(() => {}); if (z.done) break;
+          const k = odd == null ? 0 : 1, u = new Uint8Array(z.value.length + k); if (k) u[0] = odd; u.set(z.value, k); odd = u.length % 2 ? u[u.length - 1] : null; if (u.length > 1) { onPcm(u); n++; }
+        }
+        if (n) return;
+      } catch (e) { if (!(this.dry[cf] > Date.now())) this.dry[cf] = Date.now() + 6e4; if (n) throw e; }
+    }
     for (const x of await this.routes(this.voices)) {
       if (!/models/.test(x.url) || this.dry[x.url] > Date.now()) continue; let n = 0;
       try {
