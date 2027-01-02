@@ -106,11 +106,11 @@ const Call = {
   /* говоримо */
   async say(t) {
     const k = this.k; if (!k) return; const n = ++k.turn, mine = () => this.k === k && k.turn === n, done = () => { if (!mine()) return; k.bye || k.c.over ? endTalk() : this.listen(); }; this.hush(); this.set('speak');
-    if (k.c.ai && k.ctx) try {
+    if (k.c.ai && k.ctx && !k.c.plain) try {
       k.next = 0; await AI.speak(t, k.c.who = k.c.who || pick(['Kore', 'Puck']), b => { if (mine()) this.play(b); }, mine); if (!mine()) return;
       return setTimeout(done, Math.max(0, k.next - k.ctx.currentTime) * 1000 + 250);
-    } catch (_) { if (!mine()) return; if (k.next) return setTimeout(done, Math.max(0, k.next - k.ctx.currentTime) * 1000 + 250); }
-    Voice.say(t, {done});
+    } catch (_) { k.c.plain = 1; /* ліміт голосу скінчився: далі весь дзвінок одним голосом браузера */ if (!mine()) return; if (k.next) return setTimeout(done, Math.max(0, k.next - k.ctx.currentTime) * 1000 + 250); }
+    Voice.say(t, {done}); setTimeout(() => { if (mine() && k.st === 'speak' && !(Voice.synth && speechSynthesis.speaking) && (!Voice.el || Voice.el.paused)) done(); }, 4000 + t.length * 130); // браузер інколи не каже, що договорив
   },
   play(u8) { // 16 біт, 24 кГц
     const k = this.k, n = u8.length >> 1, v = new DataView(u8.buffer, u8.byteOffset, n * 2), b = k.ctx.createBuffer(1, n, 24000), f = b.getChannelData(0); for (let i = 0; i < n; i++) f[i] = v.getInt16(i * 2, true) / 32768;

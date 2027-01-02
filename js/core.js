@@ -358,13 +358,13 @@ const AI = { // шляхи до ШІ по черзі: власний ключ, �
     }
     return R;
   },
-  async speak(text, voice, onPcm, alive) { // озвучує голосом моделі, звук віддає шматками, щойно вони приходять
-    const body = JSON.stringify({contents: [{role: 'user', parts: [{text: 'Say in a warm, clear voice, a little slower than usual: ' + text}]}], generationConfig: {responseModalities: ['AUDIO'], speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}}});
+  async speak(text, voice, onPcm, alive) { // озвучує голосом моделі, звук віддає шматками, щойно вони приходять. Вказівок «говори повільно» не додавати: модель читає їх уголос. Безкоштовно 10 озвучень на день на модель
+    const body = JSON.stringify({contents: [{role: 'user', parts: [{text}]}], generationConfig: {responseModalities: ['AUDIO'], speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: voice}}}}});
     for (const x of await this.routes(this.voices)) {
       if (!/models/.test(x.url) || this.dry[x.url] > Date.now()) continue; let n = 0;
       try {
         const r = await limit(x.url.replace(':generateContent', ':streamGenerateContent?alt=sse'), {method: 'POST', headers: x.h, body}, 9000);
-        if (!r.ok) { this.dry[x.url] = Date.now() + (r.status === 429 ? 6e5 : 6e4); continue; }
+        if (!r.ok) { const m = /retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/.exec(await r.text().catch(() => '')) || []; this.dry[x.url] = Date.now() + Math.max(5e3, ((+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) * 1000 || (r.status === 429 ? 6e5 : 6e4)); continue; }
         const rd = r.body.getReader(), dc = new TextDecoder(); let b = '', odd = null;
         for (;;) {
           const z = await Promise.race([rd.read(), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 9000))]); if (!alive()) return rd.cancel().catch(() => {}); if (z.done) break; b += dc.decode(z.value, {stream: true}); const L = b.split('\n'); b = L.pop();
@@ -383,7 +383,7 @@ const AI = { // шляхи до ШІ по черзі: власний ключ, �
       if (skip && x.own) continue; let r;
       try { r = await limit(x.url, {method: 'POST', headers: x.h, body}, 30000); } catch (e) { last = 'net'; continue; }
       if (r.ok) {
-        const d = await r.json(), txt = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+        const d = await Promise.race([r.json(), new Promise(ok => setTimeout(() => ok({}), 20000))]).catch(() => ({})), txt = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
         if (!txt) { last = 'empty'; continue; }
         if (!json) return txt;
         try { return JSON.parse(txt.replace(/^```(?:json)?|```$/g, '').trim()); } catch (e) { last = 'empty'; continue; }
