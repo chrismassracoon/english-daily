@@ -51,3 +51,7 @@ Commissioner, ліцензія SIL Open Font License 1.1 (`fonts/OFL.txt`).
 
 ## Якщо змінюєш матеріал
 Слова лежать у `data/words.js`, граматика в `data/grammar.js`, розмови в `data/dialogs.js`. Після змін запусти `node tools/check.js`: він знайде пропуски й помилки в рядках. Нові речення без запису прозвучать голосом браузера, доки їх не озвучити (`tools/voice-list.js`, `voice_make.py`, `voice_pack.js`).
+
+## Старі iPhone
+
+Працює з iOS 12. `js/fix.js` сам визначає браузер: новим (від iOS 13.4) дає звичайні файли з `js/`, старішим одну зібрану копію `js/old.js`. Після змін у `js/` її треба перезібрати: `node tools/old.js <шлях до node_modules/esbuild>`. Подивитися стару версію в будь-якому браузері: додай `?old` до адреси.
