@@ -1,6 +1,6 @@
 // Збирає js/old.js, копію коду для старих iPhone (iOS 12): node tools/old.js <шлях до node_modules/esbuild>. Запускати після кожної зміни в js/.
 const fs=require('fs'),R=__dirname+'/../',es=require(require('path').resolve(process.argv[2]||'esbuild'));
-const src=['core','lesson','level','talk','games','extra','sync','app'].map(f=>fs.readFileSync(`${R}js/${f}.js`,'utf8')).join('\n;\n');
+const src=['core','lesson','level','talk','call','games','extra','cabinet','sync','app'].map(f=>fs.readFileSync(`${R}js/${f}.js`,'utf8')).join('\n;\n');
 const o=es.transformSync(src,{target:'es2018',charset:'utf8',minifyWhitespace:true,loader:'js'});
 if(o.warnings.length){console.log(o.warnings.map(w=>w.text+' '+(w.location||{}).lineText).join('\n'));process.exit(1)}
 if(/\(\?<[=!]/.test(o.code))throw Error('є пошук назад (?<= / (?<!, старий Safari його не знає');
