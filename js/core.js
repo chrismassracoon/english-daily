@@ -161,9 +161,10 @@ const Voice = {
   synth: 'speechSynthesis' in window, on: true, list: [], run: 0, el: typeof Audio === 'undefined' ? null : new Audio(),
   init() {
     if (this.el) { // телефони дозволяють звук лише після дотику, тож «відкриваємо» програвач першим дотиком
-      this.el.preservesPitch = true;
-      const un = () => { if (!this.el.src) { this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; this.el.play().catch(() => {}); } };
-      addEventListener('pointerdown', un, {once: true, capture: true}); addEventListener('keydown', un, {once: true, capture: true});
+      this.el.preservesPitch = this.el.webkitPreservesPitch = true;
+      // айфон зараховує дотик лише на touchend / click, тому пробуємо на кожній із цих подій
+      const un = () => { if (!this.el.paused) return; this.el.onended = this.el.onpause = this.el.onerror = null; this.el.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const p = this.el.play(); if (p) p.catch(() => {}); };
+      for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(k, un, {once: true, capture: true});
     }
     if (!this.synth) return;
     const f = () => { this.list = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)); };
@@ -232,8 +233,8 @@ const near = (a, b) => { a = norm(a); b = norm(b); return a !== b && b.length > 
 const LINT = [
   [/\bi am agree\b|\bi'm agree\b/i, '«Погоджуюся» — дієслово, тому без am: I agree.'],
   [/\b(he|she|it) (don't|do not|have not got|haven't)\b/i, 'Після he / she / it: doesn\'t (hasn\'t).'],
-  [/(?<!(?:does|did|do|can|could|will|would|should|may|might|must|let|lets|make|makes|made|help|helped|saw|see|heard|suggest|suggested|recommend|if|with|than|to|as|cannot|can't) )\b(he|she) (have|like|want|go|work|live|need|know|think|play|say|love|make|do|eat|drink)\b(?! not)/i, 'Після he / she у звичайному теперішньому часі додаємо -s: he likes, she has.', m => { const p = m.input.slice(0, m.index).split(/[.!?]/).pop(); return !/\b(and|or) $/i.test(p) || (/\b(am|is|are|was|were|has|have|had|went|likes?|wants?|goes|go|works?|lives?|needs?|knows?|thinks?|plays?|says?|loves?|makes?)\b|'(s|m|re)\b/i.test(p) && !/\b(can|could|will|would|should|may|might|must|let|lets|make|help|does|did|do|if)\b/i.test(p)); }],
-  [/(?<!(?:does|did|and|or|can|will|would|could|should|let|make|help) )\b(my|his|her|your|our|their) (friend|brother|sister|mother|father|mum|mom|dad|wife|husband|son|daughter|boss|teacher|cat|dog|colleague|neighbour|grandmother|grandfather) (have|like|want|go|work|live|need|know|think|play|say|love|make|do|eat|drink)\b/i, 'Одна людина, тому дієслово з -s: my friend has, my brother likes.'],
+  [/\b(he|she) (have|like|want|go|work|live|need|know|think|play|say|love|make|do|eat|drink)\b(?! not)/i, 'Після he / she у звичайному теперішньому часі додаємо -s: he likes, she has.', m => { if (/\b(?:does|did|do|can|could|will|would|should|may|might|must|let|lets|make|makes|made|help|helped|saw|see|heard|suggest|suggested|recommend|if|with|than|to|as|cannot|can't) $/i.test(m.input.slice(0, m.index))) return false; const p = m.input.slice(0, m.index).split(/[.!?]/).pop(); return !/\b(and|or) $/i.test(p) || (/\b(am|is|are|was|were|has|have|had|went|likes?|wants?|goes|go|works?|lives?|needs?|knows?|thinks?|plays?|says?|loves?|makes?)\b|'(s|m|re)\b/i.test(p) && !/\b(can|could|will|would|should|may|might|must|let|lets|make|help|does|did|do|if)\b/i.test(p)); }],
+  [/\b(my|his|her|your|our|their) (friend|brother|sister|mother|father|mum|mom|dad|wife|husband|son|daughter|boss|teacher|cat|dog|colleague|neighbour|grandmother|grandfather) (have|like|want|go|work|live|need|know|think|play|say|love|make|do|eat|drink)\b/i, 'Одна людина, тому дієслово з -s: my friend has, my brother likes.', m => !/\b(?:does|did|and|or|can|will|would|could|should|let|make|help) $/i.test(m.input.slice(0, m.index))],
   [/\b(we|they|you) was\b/i, 'We, they, you були — were.'],
   [/\b(didn't|did not|doesn't|does not|don't|do not) (went|saw|was|were|had|did|came|bought|made|took|got|said|knew|thought|liked|wanted|worked|goes|likes|wants|works|has|lives|needs)\b/i, 'Після do / does / did дієслово у звичайній формі: didn\'t go, doesn\'t like.'],
   [/\b(can|could|must|should|will|would|may|might) to\b(?! (and|or)\b)/i, 'Після can, must, should, will не ставимо to: I can swim.'],
@@ -271,7 +272,7 @@ const LINT = [
 ];
 function lint(text) {
   const t = text.replace(/[’‘]/g, "'"), out = [];
-  for (const [re, msg, ok] of LINT) { const m = t.match(re); if (m && (!ok || ok(m))) out.push({bit: m[0].trim(), msg}); }
+  for (const [re, msg, ok] of LINT) { const g = new RegExp(re.source, re.flags + 'g'); let m; while ((m = g.exec(t))) if (!ok || ok(m)) { out.push({bit: m[0].trim(), msg}); break; } }
   return out;
 }
 /* виправлений варіант речення: лише те, що можна виправити напевно */
